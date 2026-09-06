@@ -1,0 +1,201 @@
+/* The Uneven Retreat — scrollytelling companion to the HIV explorer.
+   Editorial typography (Newsreader) for prose; Archivo for every chart label,
+   number and control, matching the explorer. Country colours are the two
+   validated categorical slots (dataviz palette check, light surface). */
+
+:root{
+  --ink:#142027; --ink-2:#303232; --ink-3:#4A4B4B;
+  --muted:#767878; --faint:#9EA0A1; --rule:#E3E4E4; --grid:#ECEDED;
+  --paper:#FFFEFC; --paper-2:#F6F5F2; --card:rgba(255,254,252,.94);
+  --cyan:#17B9CF; --cyan-dk:#0F7C95;
+  --mwi:#0F8FA8; --zwe:#E06000;          /* categorical: Malawi, Zimbabwe */
+  --obs-survey:#0F8FA8; --obs-anc:#E06000; --obs-lit:#7A3FB0;
+  --neighbor:#EEEDEA; --neighbor-line:#D9D8D3; --water:#DCE9EE;
+  --serif:"Newsreader", Georgia, "Times New Roman", serif;
+  --sans:"Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --measure:640px; --step-w:400px;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; color-scheme:light}   /* single light "paper" theme: the map surfaces are coloured for it */
+h1,h2,h3{text-wrap:balance}
+section,.section-intro{scroll-margin-top:60px}   /* anchors land below the sticky masthead */
+:focus-visible{outline:2px solid var(--cyan-dk); outline-offset:2px}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} *{transition:none!important} }
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--serif); font-size:19px; line-height:1.55;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+a{color:var(--cyan-dk)}
+strong{font-weight:600}
+.num{font-family:var(--sans); font-weight:600; font-size:.92em; letter-spacing:.01em}
+.k-mwi{color:var(--ink); border-bottom:3px solid var(--mwi); padding-bottom:1px}
+.k-zwe{color:var(--ink); border-bottom:3px solid var(--zwe); padding-bottom:1px}
+
+/* ---- masthead ---- */
+.masthead{
+  position:sticky; top:0; z-index:50; height:48px;
+  display:flex; align-items:center; justify-content:space-between; padding:0 22px;
+  background:var(--ink); color:#fff; font-family:var(--sans); font-size:12.5px;
+}
+.masthead .brand{display:flex; align-items:center; gap:12px}
+.masthead .wordmark{font-weight:700; letter-spacing:.08em; color:var(--cyan); font-size:15px}
+.masthead .kicker{color:#D6D6D6; font-weight:300}
+.masthead a{color:#fff; text-decoration:none; border:1px solid rgba(255,255,255,.35); border-radius:6px; padding:5px 11px}
+.masthead a:hover{background:rgba(255,255,255,.1)}
+
+/* ---- prose blocks ---- */
+.prose{max-width:var(--measure); margin:0 auto; padding:0 22px}
+.prose p{margin:0 0 1.2em}
+.prose h2{font-family:var(--serif); font-weight:500; font-size:34px; line-height:1.2; letter-spacing:-.01em; margin:1.6em 0 .6em}
+.section-intro{padding:72px 0 20px}
+.kicker-line{font-family:var(--sans); font-size:12px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--cyan-dk); margin-bottom:14px}
+.footnote{font-family:var(--sans); font-size:13px; line-height:1.5; color:var(--muted)}
+
+/* ---- scrolly layout ---- */
+.scrolly{position:relative; display:grid; grid-template-columns:minmax(300px,var(--step-w)) 1fr; gap:0 32px; max-width:1360px; margin:0 auto; padding:0 22px}
+.scrolly .steps{grid-column:1; position:relative; z-index:2; padding:8vh 0 20vh}
+.scrolly .graphic{grid-column:2; position:sticky; top:48px; height:calc(100vh - 48px); z-index:1}
+.step{min-height:82vh; display:flex; align-items:center; padding:12px 0}
+.step .card{max-width:var(--step-w); padding:18px 22px; background:var(--card); border-radius:10px; box-shadow:0 1px 0 var(--rule), 0 12px 30px -18px rgba(20,32,39,.35); opacity:.32; transition:opacity .35s}
+.step.is-active .card{opacity:1}
+.step .card p{margin:0 0 .8em; font-size:18px}
+.step .card p:last-child{margin-bottom:0}
+.step .card h3{font-family:var(--serif); font-weight:500; font-size:24px; line-height:1.25; margin:0 0 .5em}
+.step .card .lede{font-size:20px}
+.step.hero{min-height:88vh}
+.step.hero .card{background:transparent; box-shadow:none; max-width:560px; padding:0}
+.step.hero h1{font-family:var(--serif); font-weight:500; font-size:clamp(40px,5.2vw,64px); line-height:1.02; letter-spacing:-.02em; margin:0 0 18px}
+.step.hero .dek{font-size:22px; line-height:1.4; color:var(--ink-2); margin:0 0 20px}
+.step.hero .byline{font-family:var(--sans); font-size:13px; color:var(--muted); line-height:1.5}
+.step.spacer{min-height:40vh}
+
+/* ---- map graphic ---- */
+.map-graphic{position:relative; overflow:hidden; background:var(--paper)}
+.map-graphic canvas, .map-graphic svg{position:absolute; inset:0; width:100%; height:100%}
+.map-graphic svg{overflow:visible}
+.map-graphic .neighbor{fill:var(--neighbor); stroke:var(--neighbor-line); stroke-width:.8; vector-effect:non-scaling-stroke}
+.map-graphic .neighbor-label{font-family:var(--sans); font-size:11px; letter-spacing:.14em; text-transform:uppercase; fill:var(--faint); pointer-events:none}
+.map-graphic .lake{fill:var(--water); stroke:none}
+.map-graphic .adm0{fill:none; stroke:var(--ink); stroke-width:1.1; vector-effect:non-scaling-stroke}
+.map-graphic .adm1{fill:none; stroke:#fff; stroke-width:.9; stroke-opacity:.9; vector-effect:non-scaling-stroke; pointer-events:none}
+.map-graphic .adm2{fill:none; stroke:#fff; stroke-width:.6; stroke-opacity:.7; vector-effect:non-scaling-stroke}
+.map-graphic .adm2.hit{fill:transparent; stroke:none; pointer-events:all}
+.map-graphic .choro{stroke:#fff; stroke-width:.6; vector-effect:non-scaling-stroke}
+.map-graphic .hl{fill:none; stroke:var(--ink); stroke-width:2.2; vector-effect:non-scaling-stroke; pointer-events:none}
+.map-graphic .place{font-family:var(--sans); font-size:12px; font-weight:600; fill:var(--ink); paint-order:stroke; stroke:var(--paper); stroke-width:3px; stroke-linejoin:round; pointer-events:none}
+.map-graphic .place.minor{font-weight:400; font-size:11px}
+.map-graphic .obs{stroke:var(--paper); stroke-width:1; vector-effect:non-scaling-stroke}
+
+.map-hud{position:absolute; left:18px; right:18px; bottom:18px; display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none; font-family:var(--sans)}
+.year-badge{font-size:clamp(44px,5vw,68px); font-weight:600; letter-spacing:-.03em; line-height:1; color:var(--ink); font-variant-numeric:tabular-nums}
+.year-badge small{display:block; font-size:12px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:6px}
+.legend{background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:9px 11px; min-width:190px; font-size:11.5px; color:var(--ink-2)}
+.legend .lg-title{font-weight:600; color:var(--ink); margin-bottom:5px}
+.legend .lg-bar{height:9px; border-radius:3px; margin-bottom:4px}
+.legend .lg-scale{display:flex; justify-content:space-between; color:var(--muted); font-weight:400}
+.legend .lg-row{display:flex; align-items:center; gap:7px; margin-top:4px}
+.legend .lg-dot{width:10px; height:10px; border-radius:50%; flex:0 0 auto}
+.legend .lg-note{color:var(--muted); margin-top:5px; font-weight:400}
+.map-title{position:absolute; left:18px; top:14px; font-family:var(--sans); font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); pointer-events:none}
+
+.tooltip{position:absolute; z-index:5; pointer-events:none; background:rgba(20,32,39,.94); color:#fff; border-radius:8px; padding:8px 11px; font-family:var(--sans); font-size:12.5px; line-height:1.35; max-width:230px; transform:translate(-50%,calc(-100% - 12px)); opacity:0; transition:opacity .12s}
+.tooltip.show{opacity:1}
+.tooltip .tt-name{font-weight:600; font-size:13px}
+.tooltip .tt-sub{color:#D6D6D6; font-weight:300}
+.tooltip .tt-val{font-weight:600; font-size:16px; margin-top:2px}
+.tooltip .tt-row{display:flex; justify-content:space-between; gap:12px}
+.tooltip .tt-key{display:inline-block; width:12px; height:3px; border-radius:2px; margin-right:6px; vertical-align:middle}
+
+/* ---- chart sections ---- */
+.chart-section{max-width:980px; margin:0 auto; padding:24px 22px 40px}
+.chart-head{max-width:var(--measure)}
+.chart-head h3{font-family:var(--serif); font-weight:500; font-size:26px; line-height:1.25; margin:0 0 6px}
+.chart-head .sub{font-family:var(--sans); font-size:14px; color:var(--muted); margin:0 0 14px}
+.chart{position:relative; width:100%}
+.chart svg{display:block; width:100%; height:auto; overflow:visible}
+.chart svg text{font-family:var(--sans); fill:var(--ink-2); font-size:12px}
+.chart .axis line, .chart .axis path{stroke:var(--rule); stroke-width:1}
+.chart .axis text{fill:var(--muted); font-variant-numeric:tabular-nums}
+.chart .grid line{stroke:var(--grid); stroke-width:1}
+.chart .series{fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
+.chart .band{opacity:.12}
+.chart .end-label{font-weight:600; font-size:12px; fill:var(--ink)}
+.chart .end-label .val{font-weight:400}
+.chart .annot{font-size:12px; fill:var(--ink-3)}
+.chart .annot-line{stroke:var(--ink-3); stroke-width:1}
+.chart .panel-title{font-weight:600; font-size:13px; fill:var(--ink)}
+.chart .panel-sub{font-size:11.5px; fill:var(--muted)}
+.chart .quad-line{stroke:var(--faint); stroke-width:1; stroke-dasharray:none}
+.chart .quad-label{font-size:11px; fill:var(--muted); font-weight:500; letter-spacing:.04em; text-transform:uppercase}
+.chart .dot{stroke:var(--paper); stroke-width:2}
+.chart .dot.dim{opacity:.35}
+.chart .whisker{stroke-width:1.5; stroke-linecap:round}
+.chart .cat-label{font-size:11px; fill:var(--ink-2)}
+.chart .db-line{stroke-width:2.5; stroke-linecap:round}
+.chart .db-open{fill:var(--paper); stroke-width:2}
+.two-up{display:grid; grid-template-columns:3fr 2fr; gap:28px; align-items:start}
+@media (max-width:860px){ .two-up{grid-template-columns:1fr} }
+.legend-row{display:flex; flex-wrap:wrap; gap:16px; font-family:var(--sans); font-size:12.5px; color:var(--ink-2); margin:0 0 10px}
+.legend-row .key{display:inline-block; width:14px; height:3px; border-radius:2px; margin-right:7px; vertical-align:middle}
+.legend-row .key.dot{width:10px; height:10px; border-radius:50%}
+.table-toggle{font-family:var(--sans); font-size:12.5px; color:var(--cyan-dk); background:none; border:1px solid var(--rule); border-radius:6px; padding:5px 10px; cursor:pointer; margin-top:10px}
+.table-toggle:hover{background:var(--paper-2)}
+.data-table{width:100%; border-collapse:collapse; font-family:var(--sans); font-size:12.5px; margin-top:10px; font-variant-numeric:tabular-nums}
+.data-table th, .data-table td{text-align:right; padding:5px 8px; border-bottom:1px solid var(--rule)}
+.data-table th:first-child, .data-table td:first-child{text-align:left}
+.data-table th{font-weight:600; color:var(--ink); background:var(--paper-2); position:sticky; top:48px}
+.table-wrap{max-height:360px; overflow:auto; border:1px solid var(--rule); border-radius:8px}
+
+/* ---- You Draw It ---- */
+.ydi{position:relative; touch-action:none; user-select:none}
+.ydi svg{cursor:crosshair}
+.ydi .known{fill:none; stroke:var(--zwe); stroke-width:2.5; stroke-linecap:round}
+.ydi .guess{fill:none; stroke:var(--ink); stroke-width:2.5; stroke-dasharray:6 5; stroke-linecap:round}
+.ydi .actual{fill:none; stroke:var(--zwe); stroke-width:2.5; stroke-linecap:round}
+.ydi .actual-mwi{fill:none; stroke:var(--mwi); stroke-width:2.5; stroke-linecap:round}
+.ydi .prompt{fill:var(--ink-3); font-size:13px}
+.ydi .prompt.big{font-size:15px; font-weight:600; fill:var(--ink)}
+.ydi .ydi-controls{display:flex; gap:10px; align-items:center; margin-top:12px; font-family:var(--sans); font-size:13px; color:var(--muted)}
+.btn{font-family:var(--sans); font-size:13.5px; font-weight:500; color:#fff; background:var(--ink); border:0; border-radius:8px; padding:9px 16px; cursor:pointer}
+.btn:disabled{opacity:.4; cursor:default}
+.btn.secondary{background:transparent; color:var(--ink); border:1px solid var(--rule)}
+.ydi-result{font-family:var(--serif); font-size:18px; margin-top:12px; min-height:1.6em}
+
+/* ---- stat strip ---- */
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin:26px 0 10px}
+.stat{padding:14px 16px; border-top:2px solid var(--rule)}
+.stat .label{font-family:var(--sans); font-size:12px; color:var(--muted); margin-bottom:6px}
+.stat .value{font-family:var(--sans); font-size:34px; font-weight:600; letter-spacing:-.02em; line-height:1}
+.stat .delta{font-family:var(--sans); font-size:12px; color:var(--ink-3); margin-top:6px}
+.stat.mwi{border-top-color:var(--mwi)} .stat.zwe{border-top-color:var(--zwe)}
+
+/* ---- ending ---- */
+.ending{background:var(--ink); color:#fff; margin-top:60px; padding:70px 22px 80px}
+.ending .prose{color:#E8E8E6}
+.ending h2{color:#fff; margin-top:0}
+.ending a{color:var(--cyan)}
+.ending .cta{display:inline-block; font-family:var(--sans); font-weight:600; font-size:15px; color:var(--ink); background:var(--cyan); border-radius:8px; padding:12px 18px; text-decoration:none; margin:8px 0 26px}
+.ending .meta{font-family:var(--sans); font-size:12.5px; line-height:1.6; color:#B9BDBF}
+.ending .meta b{color:#fff; font-weight:600}
+
+.loading{position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; background:var(--paper); font-family:var(--sans); color:var(--muted); font-size:14px; transition:opacity .3s}
+.loading.hidden{opacity:0; pointer-events:none}
+
+/* ---- responsive: graphic on top, cards scroll over it ---- */
+@media (max-width:860px){
+  :root{--step-w:100%}
+  body{font-size:17px}
+  /* graphic first in flow (order:-1) so it sticks at the top while the cards pass beneath it */
+  .scrolly{display:flex; flex-direction:column; padding:0}
+  .scrolly .graphic{order:-1; position:sticky; top:48px; height:56vh; z-index:1}
+  .scrolly .steps{padding:0 16px 20vh; margin-top:-8vh}
+  .step{min-height:70vh; align-items:flex-end}
+  .step .card{opacity:.85; margin:0 auto; box-shadow:0 1px 0 var(--rule), 0 12px 30px -14px rgba(20,32,39,.5)}
+  .step.hero{align-items:center}
+  .step.hero .card{background:var(--card); padding:18px; border-radius:10px}
+  .year-badge{font-size:38px}
+  .legend{min-width:150px; font-size:10.5px}
+  .prose h2{font-size:28px}
+}

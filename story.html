@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Uneven Retreat</title>
+<meta name="description" content="HIV in Malawi and Zimbabwe, 2000–2025, told district by district from 5 × 5 km model estimates." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Archivo:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/story.css" />
+</head>
+<body>
+
+<header class="masthead">
+  <div class="brand"><span class="wordmark">IHME</span><span class="kicker">Local Burden of Disease · HIV</span></div>
+  <a href="index.html">Open the explorer →</a>
+</header>
+
+<!-- ============================================================ 1. OPENING MAP -->
+<section class="scrolly" id="sec-open">
+  <div class="steps">
+    <div class="step hero is-active" data-layer="prev" data-year="2000" data-view="all">
+      <div class="card">
+        <div class="kicker-line">Malawi &amp; Zimbabwe · 2000–2025</div>
+        <h1>The Uneven Retreat</h1>
+        <p class="dek">Twenty-five years ago, HIV had reached almost three in ten adults in parts of southern Africa. It has since receded almost everywhere. Not evenly, and not for the same reasons.</p>
+        <p class="byline">Model-based geostatistical estimates at 5 × 5 km for adults aged 15–49, with district incidence and mortality from the EPP model. Scroll to begin.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2000" data-view="all">
+      <div class="card">
+        <h3>The starting point</h3>
+        <p>This is the estimated share of adults living with HIV in <span class="num">2000</span>. In Zimbabwe, <span class="num">29.7%</span> of adults aged 15–49 were HIV-positive. In Malawi, <span class="num">15.1%</span>.</p>
+        <p>The darkest region is Zimbabwe's Midlands province, at <span class="num">39.1%</span>. Its mining towns were the extreme: Gweru <span class="num">41.8%</span>, Kwekwe <span class="num">40.7%</span>. Malawi's Central Region districts of Ntchisi and Dowa sat at about <span class="num">7%</span>.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2000" data-view="ZWE" data-hl="Gweru,Kwekwe,Shurugwi,Zvishavane" data-labels="Gweru,Kwekwe,Harare,Bulawayo">
+      <div class="card">
+        <p>Zimbabwe's epidemic was remarkably uniform in its severity. Even its <em>least</em> affected district in 2000, Chiredzi in the south-eastern lowveld, had a prevalence near <span class="num">23%</span>, matching the <em>most</em> affected district of Malawi.</p>
+        <p>Hover over a district to see its estimate.</p>
+      </div>
+    </div>
+  </div>
+  <div class="graphic map-graphic" data-map="open"></div>
+</section>
+
+<!-- ============================================================ 2. YOU DRAW IT -->
+<section class="chart-section" id="sec-ydi">
+  <div class="chart-head">
+    <div class="kicker-line">Before we show you</div>
+    <h3>Draw what you think happened to Zimbabwe's HIV prevalence after 2000</h3>
+    <p class="sub">Click or touch the chart and drag from the 2000 point to the right edge. We'll reveal the estimate when you reach 2025.</p>
+  </div>
+  <div class="ydi" id="ydi"></div>
+  <div class="ydi-controls">
+    <button class="btn" id="ydi-reveal" disabled>Reveal the estimate</button>
+    <button class="btn secondary" id="ydi-skip">Skip and show me</button>
+    <span id="ydi-hint">Draw from left to right</span>
+  </div>
+  <div class="ydi-result" id="ydi-result"></div>
+</section>
+
+<!-- ============================================================ 3. THE YEARS -->
+<section class="scrolly" id="sec-years">
+  <div class="steps">
+    <div class="step" data-layer="prev" data-year="2000" data-view="all" data-scrub="1">
+      <div class="card">
+        <h3>Now watch it happen on the map</h3>
+        <p>Keep scrolling. The year advances with you, and the colour of every 5 km cell follows the model's estimate for that year.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2005" data-view="all" data-scrub="1">
+      <div class="card">
+        <h3><span class="num">2004–2005</span> · Treatment arrives</h3>
+        <p>Both countries launched free public antiretroviral therapy programmes in 2004, financed largely by the Global Fund and PEPFAR. At this point the maps are still shaped by a decade of deaths: prevalence falls when people die as well as when fewer are infected.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2010" data-view="all" data-scrub="1">
+      <div class="card">
+        <h3><span class="num">2010</span> · The Midlands fade</h3>
+        <p>Zimbabwe's national prevalence has fallen by almost half, to <span class="num">16.5%</span>. The places that started highest fell fastest: Gweru has dropped from <span class="num">42%</span> toward <span class="num">17%</span>. Malawi's decline is slower, from <span class="num">15.1%</span> to <span class="num">10.8%</span>.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2016" data-view="all" data-scrub="1">
+      <div class="card">
+        <h3><span class="num">2016</span> · Test and treat</h3>
+        <p>WHO now recommends immediate treatment for everyone diagnosed. Malawi's Option B+ policy, adopted in 2011, had already put every HIV-positive pregnant woman on lifelong therapy. Prevalence is <span class="num">13.3%</span> in Zimbabwe and <span class="num">9.6%</span> in Malawi.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2025" data-view="all">
+      <div class="card">
+        <h3><span class="num">2025</span> · Two countries, one shade</h3>
+        <p>Zimbabwe at <span class="num">11.2%</span> and Malawi at <span class="num">9.8%</span> now look more alike than at any point in the series. Within Zimbabwe the district range has collapsed from <span class="num">23–42%</span> to <span class="num">9–14%</span>.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2025" data-view="all" data-res="adm0">
+      <div class="card">
+        <h3>What the national number hides</h3>
+        <p>Two numbers, <span class="num">9.8%</span> and <span class="num">11.2%</span>. This is the resolution at which HIV is usually reported and at which funding is usually negotiated.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2025" data-view="all" data-res="adm1">
+      <div class="card">
+        <h3>Thirteen provinces</h3>
+        <p>One level down, Malawi's Southern Region at <span class="num">13.9%</span> carries twice the prevalence of its Central Region at <span class="num">7.0%</span>. Zimbabwe's provinces sit within a narrow band, <span class="num">9.5</span> to <span class="num">12.7%</span>.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2025" data-view="all" data-res="adm2">
+      <div class="card">
+        <h3>Ninety-two districts</h3>
+        <p>At district level the range widens to <span class="num">4.5%</span> in Ntchisi and Dowa against <span class="num">16.0%</span> in Blantyre and Thyolo, a three-and-a-half-fold gap inside one small country.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2025" data-view="all" data-res="pixel">
+      <div class="card">
+        <h3>About twenty thousand cells</h3>
+        <p>The model's native resolution is a 5 × 5 km grid. Districts are averages of their cells, weighted by population; the cells themselves show the towns, lakeshores and border crossings where the epidemic concentrates. Look at where the dark red remains.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2025" data-view="mwi-south" data-hl="Blantyre,Thyolo,Chikwawa,Nsanje,Mulanje,Chiradzulu,Mwanza,Neno" data-labels="Blantyre,Thyolo,Chikwawa,Nsanje,Mulanje">
+      <div class="card">
+        <h3>Southern Malawi never got the same relief</h3>
+        <p>The highest prevalence in either country in 2025 is now in Malawi's Southern Region: Blantyre and Thyolo at <span class="num">16.0%</span>, Chikwawa <span class="num">15.2%</span>, Nsanje <span class="num">15.1%</span>.</p>
+        <p>Chikwawa is the only district in either country estimated to be <em>higher</em> in 2025 than in 2000, up from <span class="num">13.9%</span>. Nsanje, Neno and Mwanza have barely moved. In these districts the model's uncertainty is also wide: they are far from the most recent surveys.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prev" data-year="2025" data-view="zwe-zambezi" data-hl="Muzarabani,Mbire,Guruve" data-labels="Muzarabani,Mbire,Guruve,Harare">
+      <div class="card">
+        <h3>Zimbabwe's Zambezi valley</h3>
+        <p>Zimbabwe's highest 2025 estimates are along its northern border with Mozambique and Zambia: Muzarabani <span class="num">13.6%</span>, Mbire <span class="num">13.4%</span>, Guruve <span class="num">13.3%</span>.</p>
+        <p>These are rural districts with fewer survey clusters than the cities, so the cells here are coloured mostly by what the model borrows from neighbours and covariates.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="prevchange" data-year="2025" data-view="all" data-hl="Chikwawa" data-labels="Gweru,Kwekwe,Chikwawa,Ntchisi">
+      <div class="card">
+        <h3>Where it fell most, and where it barely fell</h3>
+        <p>The change in prevalence between 2000 and 2025, in percentage points. Zimbabwe's Midlands districts fell <span class="num">25–31</span> points; Gweru alone went from <span class="num">41.8%</span> to <span class="num">10.5%</span>.</p>
+        <p>Malawi's central districts fell only <span class="num">2.5–3.3</span> points, from already low levels. Chikwawa, on the Shire river south of Blantyre, is the one district in either country estimated higher in 2025 than in 2000.</p>
+      </div>
+    </div>
+    <div class="step spacer" data-layer="prevchange" data-year="2025" data-view="all"></div>
+  </div>
+  <div class="graphic map-graphic" data-map="years"></div>
+</section>
+
+<section class="chart-section" id="sec-flat">
+  <div class="chart-head">
+    <div class="kicker-line">The shape of the decline</div>
+    <h3>Zimbabwe's decline was uniform. Malawi's was not.</h3>
+    <p class="sub">Left: every province in 2000 and 2025. Right: the gap between a country's highest-decile and lowest-decile districts, year by year.</p>
+  </div>
+  <div class="legend-row"><span><span class="key dot" style="background:var(--mwi)"></span>Malawi</span><span><span class="key dot" style="background:var(--zwe)"></span>Zimbabwe</span><span><span class="key dot" style="background:var(--paper); box-shadow:inset 0 0 0 2px var(--ink-3)"></span>2000</span><span><span class="key dot" style="background:var(--ink-3)"></span>2025</span></div>
+  <div class="two-up">
+    <div class="chart" id="dumbbell-chart"></div>
+    <div>
+      <div class="chart" id="ineq-chart"></div>
+      <p class="footnote" style="margin-top:12px">Every Zimbabwean province lost <span class="num">54–72%</span> of its 2000 prevalence and the country's districts ended almost as alike as they began. Malawi's north and centre fell by around <span class="num">40%</span> but its Southern Region by only <span class="num">31%</span>, so Malawi's map became <em>more</em> unequal: the top-to-bottom district ratio rose from <span class="num">2.5×</span> to a peak of <span class="num">3.5×</span> around 2015–2020 before easing to <span class="num">2.9×</span>.</p>
+    </div>
+  </div>
+  <button class="table-toggle" data-table="dumbbell">Show as table</button>
+  <div class="table-wrap" id="dumbbell-table" hidden></div>
+</section>
+
+<!-- ============================================================ 4. THREE CURVES -->
+<div class="prose section-intro">
+  <div class="kicker-line">Why prevalence stopped falling</div>
+  <h2>Prevalence is only one of three curves, and the least dramatic</h2>
+  <p>Prevalence counts everyone living with the virus. It falls when people die and rises when treatment keeps them alive. To see the epidemic itself you have to look at new infections and at deaths.</p>
+</div>
+<section class="scrolly" id="sec-curves">
+  <div class="steps">
+    <div class="step" data-curve="1">
+      <div class="card">
+        <h3>Prevalence</h3>
+        <p>National adult prevalence, from the 5 km surfaces summed over each country. After two decades of decline, Malawi's curve bottoms out at <span class="num">8.5%</span> around 2021 and drifts up to <span class="num">9.8%</span> by 2025. Zimbabwe flattens near <span class="num">11–13%</span>.</p>
+      </div>
+    </div>
+    <div class="step" data-curve="2">
+      <div class="card">
+        <h3>New infections</h3>
+        <p>Incidence, from the district EPP model, fell by more than <span class="num">80%</span>: from <span class="num">1.26</span> to <span class="num">0.24</span> new infections per 100 adults each year in Malawi, and from <span class="num">1.66</span> to <span class="num">0.25</span> in Zimbabwe. The shaded bands are 95% uncertainty intervals.</p>
+      </div>
+    </div>
+    <div class="step" data-curve="3">
+      <div class="card">
+        <h3>Deaths</h3>
+        <p>HIV mortality among adults peaked in <span class="num">2002–2003</span>: <span class="num">1,456</span> deaths per 100,000 adults in Zimbabwe, <span class="num">809</span> in Malawi. Then treatment arrived and the curve broke. By 2025 both countries are down roughly <span class="num">90%</span>.</p>
+      </div>
+    </div>
+    <div class="step" data-curve="4">
+      <div class="card">
+        <h3>People on treatment live</h3>
+        <p>Put the three together and the plateau makes sense. Infections keep falling, deaths have fallen further, so the number of people living with HIV stops shrinking. A flat prevalence line here is a sign of a treatment programme working, not of an epidemic stalling.</p>
+        <p class="footnote">Years after the last household survey (2021 in Malawi, 2020 in Zimbabwe) rest on national modelling rather than new local data.</p>
+      </div>
+    </div>
+  </div>
+  <div class="graphic chart-graphic" id="curves-graphic"></div>
+</section>
+
+<!-- ============================================================ 5. MORTALITY MAP -->
+<div class="prose section-intro">
+  <div class="kicker-line">Where the dying was</div>
+  <h2>The mortality map is the one that changed most</h2>
+  <p>Incidence and mortality come from the EPP district model, so they are shown per district rather than per 5 km cell.</p>
+</div>
+<section class="scrolly" id="sec-mort">
+  <div class="steps">
+    <div class="step" data-layer="mort" data-year="2000" data-view="all" data-scrub="1">
+      <div class="card">
+        <h3><span class="num">2000</span></h3>
+        <p>Deaths from HIV among adults aged 15–49, per 100,000 per year. Zimbabwe is already losing <span class="num">1,296</span> of every 100,000 adults each year; Malawi <span class="num">795</span>.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="mort" data-year="2003" data-view="ZWE" data-hl="Kwekwe,Gweru,Shurugwi,Mhondoro-Ngezi" data-labels="Kwekwe,Gweru,Harare,Bulawayo" data-scrub="1">
+      <div class="card">
+        <h3><span class="num">2003</span> · The peak</h3>
+        <p>In Kwekwe and Gweru the estimate reaches about <span class="num">1,870</span> deaths per 100,000 adults, nearly two in every hundred adults dying of HIV in a single year. Nationally, Zimbabwe peaks at <span class="num">1,456</span>.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="mort" data-year="2010" data-view="all" data-scrub="1">
+      <div class="card">
+        <h3><span class="num">2010</span> · Halved, then halved again</h3>
+        <p>Six years into the treatment programmes, Zimbabwe's rate has fallen to <span class="num">491</span> and Malawi's to <span class="num">266</span>. The map drains of purple from the south-west first.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="mort" data-year="2025" data-view="all" data-hl="Blantyre,Dowa" data-labels="Blantyre,Dowa,Lilongwe,Harare">
+      <div class="card">
+        <h3><span class="num">2025</span> · A twenty-fold gap</h3>
+        <p>Blantyre now has the highest estimated HIV mortality in either country, <span class="num">422</span> per 100,000; Dowa, in central Malawi, the lowest at <span class="num">26</span>. Every province is down at least <span class="num">84%</span> from its peak.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="mpr" data-year="2025" data-view="all" data-hl="Blantyre,Bubi,Beitbridge" data-labels="Blantyre,Bubi,Beitbridge,Zvishavane">
+      <div class="card">
+        <h3>A survival lens</h3>
+        <p>Dividing the mortality rate by prevalence gives a rough death rate <em>among people living with HIV</em>. In 2003 it was about <span class="num" id="mpr-nat03-MWI">5.7</span> per 100 in Malawi and <span class="num" id="mpr-nat03-ZWE">6.8</span> in Zimbabwe. In 2025 it is <span class="num" id="mpr-nat-MWI">1.1</span> and <span class="num" id="mpr-nat-ZWE">1.4</span>.</p>
+        <p>The map shows where survival lags the burden: Blantyre at <span class="num">2.6</span> deaths per 100 people with HIV, then Bubi, Beitbridge, Zvishavane and Bulawayo near <span class="num">2</span>. In Neno and Mwanza, where prevalence stayed high but deaths are few, the ratio is below <span class="num">0.5</span>.</p>
+        <p class="footnote">Ratio of two central estimates; its own uncertainty is wider than either input's.</p>
+      </div>
+    </div>
+    <div class="step spacer" data-layer="mpr" data-year="2025" data-view="all"></div>
+  </div>
+  <div class="graphic map-graphic" data-map="mort"></div>
+</section>
+
+<!-- ============================================================ 6. INCIDENCE + UNCERTAINTY -->
+<div class="prose section-intro">
+  <div class="kicker-line">New infections in 2025</div>
+  <h2>Where the epidemic is still being transmitted, and how sure we are</h2>
+</div>
+<section class="scrolly" id="sec-inc">
+  <div class="steps">
+    <div class="step" data-layer="inc" data-year="2025" data-measure="mean" data-view="all">
+      <div class="card">
+        <h3>The central estimate</h3>
+        <p>New HIV infections per 100 adults in 2025. Two clusters stand out: Blantyre in Malawi at <span class="num">0.71</span>, and a band across Zimbabwe's Matabeleland provinces and Bulawayo, roughly <span class="num">0.4–0.65</span>. Central Malawi is lowest, near <span class="num">0.07</span>.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="inc" data-year="2025" data-measure="mean" data-view="matabeleland" data-hl="Bubi,Mangwe,Bulawayo,Matobo,Umguza,Bulilima,Umzingwane" data-labels="Bulawayo,Bubi,Mangwe,Matobo,Bulilima">
+      <div class="card">
+        <h3>Matabeleland</h3>
+        <p>Bubi, Mangwe, Matobo, Umguza, Bulilima and Umzingwane ring the city of Bulawayo. This is also the region with the lowest ART coverage in Zimbabwe outside Harare, which we come to next.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="inc" data-year="2025" data-measure="lower" data-view="all">
+      <div class="card">
+        <h3>If the truth were at the low end…</h3>
+        <p>Every estimate carries a 95% uncertainty interval. This is the map drawn from the <em>lower</em> bound of each district's interval. Bubi almost disappears: its interval runs from <span class="num">0.19</span> to <span class="num">2.40</span>, so the model cannot tell whether it is a hotspot at all.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="inc" data-year="2025" data-measure="upper" data-view="all">
+      <div class="card">
+        <h3>…and if it were at the high end</h3>
+        <p>The same districts under the <em>upper</em> bound. Blantyre is the only place whose lower bound (<span class="num">0.34</span>) sits above most other districts' central estimates. That is what a robust hotspot looks like in this model.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="ipr" data-year="2025" data-measure="mean" data-view="all" data-hl="Bubi,Blantyre,Bulawayo,Mangwe" data-labels="Bubi,Blantyre,Bulawayo,Mangwe,Chitipa">
+      <div class="card">
+        <h3>The transition benchmark</h3>
+        <p>UNAIDS calls an epidemic "in transition" when there are fewer than <span class="num">3</span> new infections per year for every 100 people already living with HIV. Nationally both countries pass: <span class="num" id="ipr-nat-MWI">2.4</span> in Malawi, <span class="num" id="ipr-nat-ZWE">2.3</span> in Zimbabwe.</p>
+        <p><span class="num" id="ipr-count">11</span> of 92 districts do not: <span id="ipr-list">Bubi 5.3, Blantyre 4.4, Bulawayo 4.3, Mangwe 4.0, Umguza 3.7, Matobo 3.6, Bulilima 3.4, Umzingwane 3.4, Gwanda 3.3, Chitipa 3.1, Phalombe 3.0</span>. In these places the epidemic is still replacing itself.</p>
+      </div>
+    </div>
+    <div class="step spacer" data-layer="ipr" data-year="2025" data-measure="mean" data-view="all"></div>
+  </div>
+  <div class="graphic map-graphic" data-map="inc"></div>
+</section>
+
+<section class="chart-section" id="sec-cat">
+  <div class="chart-head">
+    <h3>All 92 districts, ranked by estimated incidence in 2025</h3>
+    <p class="sub">Dot = central estimate; line = 95% uncertainty interval. Hover a district for its values.</p>
+  </div>
+  <div class="legend-row"><span><span class="key dot" style="background:var(--mwi)"></span>Malawi</span><span><span class="key dot" style="background:var(--zwe)"></span>Zimbabwe</span></div>
+  <div class="chart" id="cat-chart"></div>
+  <button class="table-toggle" data-table="cat">Show as table</button>
+  <div class="table-wrap" id="cat-table" hidden></div>
+</section>
+
+<!-- ============================================================ 7. CASCADE -->
+<div class="prose section-intro">
+  <div class="kicker-line">Treatment in 2025</div>
+  <h2>Two countries, two cascades</h2>
+  <p>The UNAIDS 95-95-95 targets ask that 95% of people with HIV know their status, 95% of those are on treatment, and 95% of those are virally suppressed. Cumulatively that means about <span class="num">90%</span> of all people living with HIV on treatment and <span class="num">86%</span> virally suppressed.</p>
+</div>
+<section class="scrolly" id="sec-cascade">
+  <div class="steps">
+    <div class="step" data-layer="art" data-year="2025" data-view="all">
+      <div class="card">
+        <h3>ART coverage</h3>
+        <p>The share of people living with HIV who are on antiretroviral therapy. Malawi is estimated at <span class="num">92.4%</span> nationally, with every district between <span class="num">90</span> and <span class="num">95%</span>. Zimbabwe averages <span class="num">76.9%</span>, and no district reaches 90%.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="art" data-year="2025" data-view="harare" data-hl="Harare,Chitungwiza,Epworth" data-labels="Harare,Chitungwiza,Epworth">
+      <div class="card">
+        <h3>Harare's shortfall</h3>
+        <p>Zimbabwe's lowest coverage is in its capital and its satellite towns: Harare <span class="num">72.7%</span>, Chitungwiza <span class="num">73.1%</span>, Epworth <span class="num">73.8%</span>. Cities with large mobile populations are where treatment programmes most often lose people.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="vls" data-year="2025" data-view="all">
+      <div class="card">
+        <h3>Viral suppression</h3>
+        <p>The share of people living with HIV whose virus is suppressed, the outcome that actually stops transmission. Malawi: <span class="num">93.3%</span>. Zimbabwe: <span class="num">67.1%</span>, again lowest around Harare at <span class="num">63%</span>.</p>
+        <p class="footnote">ART and suppression surfaces are informed by four PHIA household surveys, so only the latest year is shown here; their time trend is not well identified.</p>
+      </div>
+    </div>
+    <div class="step spacer" data-layer="vls" data-year="2025" data-view="all"></div>
+  </div>
+  <div class="graphic map-graphic" data-map="cascade"></div>
+</section>
+
+<section class="chart-section" id="sec-quad">
+  <div class="chart-head">
+    <h3>Treatment has followed the burden, with one exception</h3>
+    <p class="sub">Each dot is a district in 2025. Lines mark each country's national values. A district below its own country's horizontal line and to the right of its vertical line combines higher-than-national prevalence with lower-than-national ART coverage, the classic priority case. In Zimbabwe the districts with the most HIV mostly also have the most coverage; the exception is the city of Bulawayo.</p>
+  </div>
+  <div class="legend-row"><span><span class="key dot" style="background:var(--mwi)"></span>Malawi</span><span><span class="key dot" style="background:var(--zwe)"></span>Zimbabwe</span><span id="quad-count"></span></div>
+  <div class="chart" id="quad-chart"></div>
+  <button class="table-toggle" data-table="quad">Show as table</button>
+  <div class="table-wrap" id="quad-table" hidden></div>
+</section>
+
+<!-- ============================================================ 8. THE DATA -->
+<!-- Section hidden 2026-09-05 (remove this comment wrapper to restore it).
+<div class="prose section-intro">
+  <div class="kicker-line">How we know</div>
+  <h2>Every cell on these maps traces back to a survey somewhere</h2>
+</div>
+<section class="scrolly" id="sec-data">
+  <div class="steps">
+    <div class="step" data-layer="obs" data-obs="survey" data-view="all" data-year="2025">
+      <div class="card">
+        <h3>Household surveys</h3>
+        <p>Each dot is a 25 km cell containing clusters from a nationally representative survey with HIV testing: the Demographic and Health Surveys and the PHIA surveys. Dot size follows the number of adults tested. There have been <span id="obs-survey-rounds">about a dozen</span> such surveys across the two countries since 2004.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="obs" data-obs="survey,anc" data-view="all" data-year="2025">
+      <div class="card">
+        <h3>Antenatal clinics</h3>
+        <p>Sentinel surveillance at antenatal clinics adds a long time series, back to 2000, but stops in the mid-2010s and only observes pregnant women. The model uses these sites with a correction for that bias.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="obs" data-obs="survey,anc,lit" data-view="all" data-year="2025">
+      <div class="card">
+        <h3>Published studies</h3>
+        <p>Cohort and surveillance studies from the literature, mostly in eastern Zimbabwe, fill some gaps. Altogether the prevalence model saw <span id="obs-total" class="num">…</span> observations from <span id="obs-sources" class="num">…</span> sources, covering <span id="obs-people" class="num">…</span> tested adults.</p>
+      </div>
+    </div>
+    <div class="step" data-layer="obs" data-obs="survey,anc,lit" data-view="all" data-year="2025" data-scrub-obs="1">
+      <div class="card">
+        <h3>What the model fills in</h3>
+        <p>Large areas, particularly northern Zimbabwe and the lakeshore of Malawi, have few observations of any kind. There the estimates lean on covariates such as male circumcision, marriage patterns and sexually transmitted infection symptoms, and on spatial smoothing from neighbouring cells. Those are the places where the uncertainty intervals you saw above are widest.</p>
+      </div>
+    </div>
+    <div class="step spacer" data-layer="obs" data-obs="survey,anc,lit" data-view="all" data-year="2025"></div>
+  </div>
+  <div class="graphic map-graphic" data-map="data"></div>
+</section>
+-->
+
+<!-- ============================================================ 9. ENDING -->
+<section class="ending">
+  <div class="prose">
+    <h2>Explore the estimates yourself</h2>
+    <p>The interactive explorer lets you switch indicator, scrub any year, view lower and upper bounds, and compare two layers side by side.</p>
+    <a class="cta" href="index.html">Open the HIV localized-estimates explorer →</a>
+    <p class="meta" id="meta-runs">
+      <b>Methods.</b> HIV prevalence, ART coverage and viral suppression are model-based geostatistical (MBG) estimates on a 5 × 5 km grid, raked to national estimates from the Global Burden of Disease study. HIV incidence and mortality are from the EPP district model, raked to GBD 2023. All figures refer to adults aged 15–49. Uncertainty intervals are 95% posterior intervals. District and national values are population-weighted aggregates of the grid.<br /><br />
+      <b>Caveats.</b> ART and viral-suppression surfaces are informed by four PHIA surveys and are shown as a 2025 snapshot only. Prevalence estimates after the last household survey (2021 in Malawi, 2020 in Zimbabwe) are anchored to national modelling.<br /><br />
+      <span id="meta-run-ids"></span>
+    </p>
+  </div>
+</section>
+
+<div id="loading" class="loading">Loading estimates…</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="assets/story.js"></script>
+</body>
+</html>

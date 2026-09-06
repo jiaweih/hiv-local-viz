@@ -1,0 +1,1007 @@
+/* The Uneven Retreat — scroll-driven story on top of the HIV explorer bundle.
+   Data contract (built by prep/prep_story.R):
+     data/story/story_data.json   national / adm1 / adm2 series + survey grid
+     data/story/story_geo.json    simplified adm0/1/2, neighbours, lakes
+     data/manifest.json           colour ranges (kept identical to the explorer)
+     data/png/<id>_<measure>_<year>_both.png   pre-coloured 5 km surfaces
+                                               (Web-Mercator row spacing; corners = rasterBounds)
+   A standalone build may inline everything as window.STORY_DATA
+   = {data, geo, manifest, png:{key: dataURI}}. */
+
+(async function () {
+"use strict";
+
+const DATA_BASE = "data";
+const $ = (s, root) => (root || document).querySelector(s);
+const $$ = (s, root) => [...(root || document).querySelectorAll(s)];
+const fmtInt = d3.format(",.0f");
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const COUNTRY = {
+  MWI: { name: "Malawi",   color: "#0F8FA8", adm0: 157 },
+  ZWE: { name: "Zimbabwe", color: "#E06000", adm0: 256 }
+};
+const OBS = {
+  survey: { label: "Household survey clusters", color: "#0F8FA8" },
+  anc:    { label: "Antenatal clinic sites",    color: "#E06000" },
+  lit:    { label: "Published studies",         color: "#7A3FB0" }
+};
+/* sequential ramps — identical to assets/app.js and prep/make_pngs.R */
+const PALETTES = {
+  reds:    ["#FFF4F4","#FED3C6","#FF8B66","#F45A38","#E4281B","#A00A00","#560E0B"],
+  greens:  ["#F2FBF5","#D4FFDB","#89FFA8","#32CA81","#1E7B53","#005530","#073320"],
+  blues:   ["#EFFBFB","#D4FBF8","#86F3F3","#17B9CF","#0F7C95","#064654","#02262E"],
+  oranges: ["#FFF8F0","#FFE3C2","#FFB86B","#F98D2F","#E06000","#9C3F00","#5A2400"],
+  purples: ["#F9F5FF","#E6D9FA","#C7A8F0","#A06CD5","#7A3FB0","#4E1F7A","#2A0F45"]
+};
+const LAYERS = {
+  prev: { id: "hiv_prev", kind: "raster", palette: "reds",    decimals: 1, unit: "%",
+          label: "HIV prevalence, adults 15–49" },
+  art:  { id: "art_cov",  kind: "raster", palette: "greens",  decimals: 1, unit: "%",
+          label: "ART coverage among people living with HIV" },
+  vls:  { id: "vls",      kind: "raster", palette: "blues",   decimals: 1, unit: "%",
+          label: "Viral suppression among people living with HIV" },
+  mort: { id: "hiv_mort", kind: "admin",  palette: "purples", decimals: 0, unit: "",
+          label: "HIV deaths per 100,000 adults 15–49" },
+  inc:  { id: "hiv_inc",  kind: "admin",  palette: "oranges", decimals: 2, unit: "",
+          label: "New HIV infections per 100 adults 15–49", range: [0, 1.0],
+          rangeNote: "Scale fixed for 2025; darker than 1.0 is shown at the top colour" },
+  obs:  { kind: "obs", label: "Observations behind the prevalence model" },
+  /* derived district layers, computed in the browser from the series above */
+  prevchange: { kind: "derived", diverging: true, decimals: 1, unit: " pts", range: [-32, 4], mid: 0,
+                label: "Change in HIV prevalence, 2000 → 2025 (percentage points)",
+                negStops: ["#E9E9E7", "#86F3F3", "#17B9CF", "#0F7C95", "#064654"],
+                posStops: ["#E9E9E7", "#FF8B66", "#E4281B", "#A00A00"],
+                note: "Teal = fell · red = rose · grey = no change" },
+  ipr:  { kind: "derived", diverging: true, decimals: 1, unit: "", range: [1, 5], mid: 3,
+          label: "New infections per 100 people living with HIV",
+          negStops: ["#E9E9E7", "#86F3F3", "#17B9CF", "#0F7C95", "#064654"],
+          posStops: ["#E9E9E7", "#FFB86B", "#E06000", "#9C3F00"],
+          note: "UNAIDS epidemic-transition benchmark: below 3 (teal) · above 3 (orange)" },
+  mpr:  { kind: "derived", palette: "purples", decimals: 1, unit: "", range: [0, 3],
+          label: "HIV deaths per 100 people living with HIV",
+          note: "Mortality rate ÷ prevalence: a survival lens, from central estimates" }
+};
+const MEASURE_IDX = { mean: 0, lower: 1, upper: 2 };
+const MEASURE_LABEL = { mean: "central estimate", lower: "lower bound of 95% UI", upper: "upper bound of 95% UI" };
+
+/* ------------------------------------------------------------------ helpers */
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rampColor(stops, t) {
+  const n = stops.length - 1, seg = Math.min(n - 1, Math.floor(t * n)), ft = t * n - seg;
+  const a = hexToRgb(stops[seg]), b = hexToRgb(stops[seg + 1]);
+  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * ft)},${Math.round(a[1] + (b[1] - a[1]) * ft)},${Math.round(a[2] + (b[2] - a[2]) * ft)})`;
+}
+function colorFor(v, stops, range) {
+  if (v == null || isNaN(v)) return null;
+  const t = Math.max(0, Math.min(1, (v - range[0]) / (range[1] - range[0])));
+  return rampColor(stops, t);
+}
+/* two hues around a neutral midpoint (each arm its own ramp, grey at the centre) */
+function divergingColor(v, L) {
+  if (v == null || isNaN(v)) return null;
+  if (v < L.mid) return rampColor(L.negStops, Math.min(1, (L.mid - v) / (L.mid - L.range[0])));
+  return rampColor(L.posStops, Math.min(1, (v - L.mid) / (L.range[1] - L.mid)));
+}
+function layerColor(v, L) {
+  return L.diverging ? divergingColor(v, L) : colorFor(v, PALETTES[L.palette], L.range);
+}
+function fmtVal(v, layer) {
+  if (v == null || isNaN(v)) return "no estimate";
+  const L = LAYERS[layer];
+  if (L.decimals === 0) return fmtInt(v);
+  return Number(v).toFixed(L.decimals) + (L.unit || "");
+}
+const lerp = (a, b, t) => a + (b - a) * t;
+function fetchJSON(u) { return fetch(u).then(r => { if (!r.ok) throw new Error(u + " → " + r.status); return r.json(); }); }
+
+/* d3 wants clockwise exterior rings; shapefile/GEOS output can be either.
+   Reverse any ring that would otherwise cover most of the sphere. */
+function rewindRing(ring, isHole) {
+  const area = d3.geoArea({ type: "Polygon", coordinates: [ring] });
+  const big = area > 2 * Math.PI;
+  return (isHole ? !big : big) ? ring.slice().reverse() : ring;
+}
+function rewind(geom) {
+  if (!geom) return geom;
+  if (geom.type === "Polygon") geom.coordinates = geom.coordinates.map((r, i) => rewindRing(r, i > 0));
+  else if (geom.type === "MultiPolygon") geom.coordinates = geom.coordinates.map(p => p.map((r, i) => rewindRing(r, i > 0)));
+  else if (geom.type === "GeometryCollection") geom.geometries = geom.geometries.map(rewind).filter(g => /Polygon/.test(g.type));
+  return geom;
+}
+function lonlatBounds(features) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  const eat = c => { if (c[0] < b[0]) b[0] = c[0]; if (c[1] < b[1]) b[1] = c[1]; if (c[0] > b[2]) b[2] = c[0]; if (c[1] > b[3]) b[3] = c[1]; };
+  const walk = a => {
+    if (!Array.isArray(a) || !a.length) return;
+    if (typeof a[0] === "number") eat(a); else a.forEach(walk);
+  };
+  const walkGeom = g => {
+    if (!g) return;
+    if (g.type === "GeometryCollection") (g.geometries || []).forEach(walkGeom);
+    else walk(g.coordinates);
+  };
+  features.forEach(f => walkGeom(f.geometry));
+  return b;   // [w, s, e, n]
+}
+
+/* ------------------------------------------------------------------ load */
+let S;
+if (window.STORY_DATA) S = window.STORY_DATA;
+else {
+  const [data, geo, manifest] = await Promise.all([
+    fetchJSON(`${DATA_BASE}/story/story_data.json`),
+    fetchJSON(`${DATA_BASE}/story/story_geo.json`),
+    fetchJSON(`${DATA_BASE}/manifest.json`)
+  ]);
+  S = { data, geo, manifest, png: null };
+}
+const D = S.data, G = S.geo, YEARS = D.years, Y0 = YEARS[0], NY = YEARS.length;
+/* PNGs are served with a long cache lifetime; key their URLs to the build so a
+   rebuilt set (new projection, new water mask) is never drawn from a stale cache */
+const PNG_VER = (() => {
+  const v = S.manifest && (S.manifest.pngVersion || (S.manifest.pngSize || []).join("x"));
+  return v ? "?v=" + v : "";
+})();
+(S.manifest.indicators || []).forEach(ind => {
+  const k = Object.keys(LAYERS).find(k => LAYERS[k].id === ind.id);
+  if (k && !LAYERS[k].range) LAYERS[k].range = ind.valueRange;
+});
+Object.values(LAYERS).forEach(L => { if (L.kind !== "obs" && !L.range) L.range = [0, 1]; });
+
+["adm0", "adm1", "adm2", "neighbors", "lakes"].forEach(k => {
+  if (G[k] && G[k].features) G[k].features.forEach(f => rewind(f.geometry));
+});
+const ADM2 = G.adm2.features, ADM1 = G.adm1.features, ADM0 = G.adm0.features;
+const adm2ByName = new Map(ADM2.map(f => [f.properties.name, f]));
+const adm2Data = new Map(D.adm2.map(r => [String(r.code), r]));
+const adm1Data = new Map(D.adm1.map(r => [String(r.code), r]));
+ADM2.forEach(f => { f._d = adm2Data.get(String(f.properties.code)) || null; });
+ADM1.forEach(f => { f._d = adm1Data.get(String(f.properties.code)) || null; });
+ADM0.forEach(f => { const iso = f.properties.iso; f._d = iso ? { prev: D.national.prev[iso], name: COUNTRY[iso].name } : null; });
+
+/* named camera positions ([w,s,e,n] lon/lat) */
+const VIEWS = {
+  all: G.bbox,
+  MWI: lonlatBounds(ADM0.filter(f => f.properties.iso === "MWI")),
+  ZWE: lonlatBounds(ADM0.filter(f => f.properties.iso === "ZWE")),
+  "mwi-south":   lonlatBounds(ADM1.filter(f => f.properties.name === "Southern Region")),
+  "zwe-zambezi": lonlatBounds(["Muzarabani", "Mbire", "Guruve", "Harare", "Mount Darwin", "Bindura"].map(n => adm2ByName.get(n)).filter(Boolean)),
+  matabeleland:  lonlatBounds(["Bubi", "Mangwe", "Bulawayo", "Matobo", "Umguza", "Bulilima", "Umzingwane", "Tsholotsho", "Gwanda", "Nkayi", "Lupane"].map(n => adm2ByName.get(n)).filter(Boolean)),
+  harare:        lonlatBounds(["Harare", "Chitungwiza", "Epworth", "Seke", "Goromonzi", "Zvimba", "Chegutu", "Marondera"].map(n => adm2ByName.get(n)).filter(Boolean))
+};
+
+/* value of one district for a layer at a (possibly fractional) year */
+function districtValue(rec, layer, year, measure) {
+  if (!rec || !rec[layer]) return null;
+  const arr = rec[layer];
+  const pick = i => {
+    const x = arr[i]; if (x == null) return null;
+    return Array.isArray(x) ? x[MEASURE_IDX[measure] || 0] : x;
+  };
+  const yi = Math.max(0, Math.min(NY - 1, year - Y0));
+  const i0 = Math.floor(yi), i1 = Math.min(NY - 1, i0 + 1), f = yi - i0;
+  const a = pick(i0), b = pick(i1);
+  if (a == null) return b; if (b == null || f === 0) return a;
+  return lerp(a, b, f);
+}
+function districtTriple(rec, layer, year) {
+  if (!rec || !rec[layer]) return null;
+  const x = rec[layer][Math.round(year) - Y0];
+  if (x == null) return null;
+  return Array.isArray(x) ? x : [x];
+}
+/* derived layers: ratios / differences of the stored series (central estimates) */
+function derivedValue(rec, layer, year, measure) {
+  const p = districtValue(rec, "prev", year, "mean");
+  if (p == null || p <= 0) return null;
+  if (layer === "prevchange") { const p0 = districtValue(rec, "prev", Y0, "mean"); return p0 == null ? null : p - p0; }
+  if (layer === "ipr") { const i = districtValue(rec, "inc", year, measure); return i == null ? null : 100 * i / p; }
+  if (layer === "mpr") { const m = districtValue(rec, "mort", year, measure); return m == null ? null : m / (10 * p); }
+  return null;
+}
+function valueOf(rec, layer, year, measure) {
+  return LAYERS[layer].kind === "derived" ? derivedValue(rec, layer, year, measure) : districtValue(rec, layer, year, measure);
+}
+
+/* ------------------------------------------------------------------ images */
+const IMG = new Map();
+const MAPS = [];
+function pngKey(layer, measure, year) { return `${LAYERS[layer].id}_${measure}_${year}_both`; }
+function getImg(layer, measure, year) {
+  const key = pngKey(layer, measure, year);
+  if (IMG.has(key)) return IMG.get(key);
+  const rec = { im: new Image(), ready: false };
+  rec.im.decoding = "async";
+  rec.im.onload = () => { rec.ready = true; MAPS.forEach(m => m.requestDraw()); };
+  rec.im.onerror = () => { rec.failed = true; };
+  rec.im.src = S.png ? (S.png[key] || "") : `${DATA_BASE}/png/${key}.png${PNG_VER}`;
+  IMG.set(key, rec);
+  return rec;
+}
+YEARS.forEach(y => getImg("prev", "mean", y));
+getImg("art", "mean", YEARS[NY - 1]); getImg("vls", "mean", YEARS[NY - 1]);
+
+/* ------------------------------------------------------------------ map */
+class StoryMap {
+  constructor(el) {
+    this.el = el; el.innerHTML = "";
+    this.canvas = document.createElement("canvas"); el.appendChild(this.canvas);
+    this.svg = d3.select(el).append("svg");
+    this.root = this.svg.append("g").attr("class", "root");
+    this.gNeighbors = this.root.append("g"); this.gChoro = this.root.append("g");
+    this.gLakes = this.root.append("g"); this.gAdm1 = this.root.append("g");
+    this.gAdm0 = this.root.append("g"); this.gHl = this.root.append("g");
+    this.gObs = this.root.append("g"); this.gLabels = this.root.append("g");
+    this.gNLabels = this.root.append("g");
+    this.title = document.createElement("div"); this.title.className = "map-title"; el.appendChild(this.title);
+    const hud = document.createElement("div"); hud.className = "map-hud"; el.appendChild(hud);
+    this.badge = document.createElement("div"); this.badge.className = "year-badge"; hud.appendChild(this.badge);
+    this.legend = document.createElement("div"); this.legend.className = "legend"; hud.appendChild(this.legend);
+    this.tip = document.createElement("div"); this.tip.className = "tooltip"; el.appendChild(this.tip);
+    this.state = { layer: "prev", year: Y0, measure: "mean", view: "all", hl: [], labels: [], obs: ["survey"], res: "pixel" };
+    this.view = { cx: 0, cy: 0, w: 1 };
+    this.drawPending = false;
+    this.buildStatic();
+    this.resize();
+    window.addEventListener("resize", () => this.resize());
+    MAPS.push(this);
+  }
+
+  /* one-time SVG skeleton; geometry attributes are set in resize() */
+  buildStatic() {
+    const self = this;
+    this.pNeighbors = this.gNeighbors.selectAll("path").data(G.neighbors ? G.neighbors.features : []).join("path").attr("class", "neighbor");
+    this.pChoro = this.gChoro.selectAll("path").data(ADM2).join("path").attr("class", "adm2 choro")
+      .attr("pointer-events", "all")
+      .on("pointerenter pointermove", function (ev, f) { self.hover(f, ev, this); })
+      .on("pointerleave", function () { self.unhover(this); });
+    this.pLakes = this.gLakes.selectAll("path").data(G.lakes ? G.lakes.features : []).join("path").attr("class", "lake");
+    this.pAdm1 = this.gAdm1.selectAll("path").data(ADM1).join("path").attr("class", "adm1");
+    this.pAdm0 = this.gAdm0.selectAll("path").data(ADM0).join("path").attr("class", "adm0");
+  }
+
+  resize() {
+    const W = this.W = this.el.clientWidth, H = this.H = this.el.clientHeight;
+    if (!W || !H) return;
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr);
+    this.ctx = this.canvas.getContext("2d"); this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.svg.attr("viewBox", `0 0 ${W} ${H}`);
+    /* Web Mercator, like the explorer: the PNG overlays are baked with
+       Mercator row spacing (prep/make_pngs.R), so a plain drawImage into the
+       projected raster rectangle lines up with the vector boundaries. */
+    this.proj = d3.geoMercator();
+    const pad = Math.max(16, Math.min(W, H) * 0.05);
+    this.proj.fitExtent([[pad, pad + 8], [W - pad, H - pad - 70]], { type: "FeatureCollection", features: ADM0 });
+    this.path = d3.geoPath(this.proj);
+    const rb = G.rasterBounds;   // [w,s,e,n]
+    const tl = this.proj([rb[0], rb[3]]), br = this.proj([rb[2], rb[1]]);
+    this.imgRect = [tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]];
+    this.pNeighbors.attr("d", this.path); this.pChoro.attr("d", this.path); this.pLakes.attr("d", this.path);
+    this.pAdm1.attr("d", this.path); this.pAdm0.attr("d", this.path);
+    ADM2.forEach(f => { f._c = this.path.centroid(f); });
+    this.placeNeighborLabels();
+    this.setView(this.targetFor(this.state.view), 0);
+    this.renderState();
+  }
+
+  placeNeighborLabels() {
+    const feats = (G.neighbors ? G.neighbors.features : []).map(f => ({ f, c: this.path.centroid(f) }))
+      .filter(o => isFinite(o.c[0]) && o.c[0] > 30 && o.c[0] < this.W - 30 && o.c[1] > 30 && o.c[1] < this.H - 90);
+    this.nLabels = this.gNLabels.selectAll("text").data(feats).join("text").attr("class", "neighbor-label")
+      .attr("text-anchor", "middle").text(o => o.f.properties.name);
+  }
+
+  /* camera: {cx, cy, w} = centre and visible width in base-projection px */
+  targetFor(viewName, hlNames) {
+    if (viewName === "all") return { cx: this.W / 2, cy: this.H / 2, w: this.W };   // identity: the base fit
+    let bb = VIEWS[viewName];
+    if (!bb && hlNames && hlNames.length) bb = lonlatBounds(hlNames.map(n => adm2ByName.get(n)).filter(Boolean));
+    if (!bb) bb = VIEWS.all;
+    const p0 = this.proj([bb[0], bb[3]]), p1 = this.proj([bb[2], bb[1]]);
+    const bw = Math.abs(p1[0] - p0[0]), bh = Math.abs(p1[1] - p0[1]);
+    const fill = viewName === "all" ? 1 : 0.8;
+    let k = Math.min(this.W / bw, (this.H - 60) / bh) * fill;
+    if (viewName === "all") k = 1;
+    k = Math.max(1, Math.min(k, 9));
+    return { cx: (p0[0] + p1[0]) / 2, cy: (p0[1] + p1[1]) / 2 + (viewName === "all" ? 0 : -20 / k), w: this.W / k };
+  }
+  setView(v, duration) {
+    if (this.flight) { this.flight.stop(); this.flight = null; }
+    if (!duration || REDUCED) { this.view = v; this.applyTransform(); return; }
+    const a = this.view, i = d3.interpolateZoom([a.cx, a.cy, a.w], [v.cx, v.cy, v.w]);
+    const dur = Math.min(2200, Math.max(700, i.duration * 0.9));
+    const self = this;
+    this.flight = d3.timer(t => {
+      const p = Math.min(1, t / dur), e = d3.easeCubicInOut(p), z = i(e);
+      self.view = { cx: z[0], cy: z[1], w: z[2] }; self.applyTransform();
+      if (p >= 1) { self.flight.stop(); self.flight = null; }
+    });
+  }
+  get k() { return this.W / this.view.w; }
+  applyTransform() {
+    const k = this.k, x = this.W / 2 - k * this.view.cx, y = this.H / 2 - k * this.view.cy;
+    this.tx = x; this.ty = y;
+    this.root.attr("transform", `translate(${x},${y}) scale(${k})`);
+    const adm2Op = Math.max(0, Math.min(0.85, (k - 1.15) * 0.9));
+    const kind = LAYERS[this.state.layer].kind, res = this.state.res || "pixel";
+    const filled = kind === "admin" || kind === "derived" || (kind === "raster" && res === "adm2");
+    this.pChoro.style("stroke-opacity", kind === "obs" ? 0.25 : (filled ? 0.9 : adm2Op));
+    this.gLabels.selectAll("text").attr("transform", d => `translate(${d.c[0]},${d.c[1]}) scale(${1 / k})`);
+    this.nLabels.attr("transform", d => `translate(${d.c[0]},${d.c[1]}) scale(${1 / k})`);
+    this.gObs.selectAll("circle").attr("r", d => d.r / k);
+    this.requestDraw();
+  }
+
+  requestDraw() {
+    if (this.drawPending) return; this.drawPending = true;
+    requestAnimationFrame(() => { this.drawPending = false; this.draw(); });
+  }
+  draw() {
+    const ctx = this.ctx; if (!ctx) return;
+    ctx.save(); ctx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+    ctx.clearRect(0, 0, this.W, this.H);
+    const L = LAYERS[this.state.layer];
+    if (L.kind === "raster" && (this.state.res || "pixel") === "pixel") {
+      const k = this.k;
+      ctx.translate(this.tx, this.ty); ctx.scale(k, k);
+      ctx.imageSmoothingEnabled = true;
+      const y = this.state.year, y0 = Math.floor(y), y1 = Math.min(YEARS[NY - 1], y0 + 1), f = y - y0;
+      const r = this.imgRect;
+      const a = getImg(this.state.layer, this.state.measure, y0), b = getImg(this.state.layer, this.state.measure, y1);
+      if (a.ready) { ctx.globalAlpha = 1; ctx.drawImage(a.im, r[0], r[1], r[2], r[3]); }
+      if (f > 0.01 && b.ready) { ctx.globalAlpha = f; ctx.drawImage(b.im, r[0], r[1], r[2], r[3]); }
+    }
+    ctx.restore();
+  }
+
+  /* ---- state ---- */
+  setStep(el) {
+    const ds = el.dataset;
+    const next = {
+      layer: ds.layer || this.state.layer,
+      year: ds.year ? +ds.year : this.state.year,
+      measure: ds.measure || "mean",
+      view: ds.view || "all",
+      hl: ds.hl ? ds.hl.split(",").map(s => s.trim()) : [],
+      labels: ds.labels ? ds.labels.split(",").map(s => s.trim()) : [],
+      obs: ds.obs ? ds.obs.split(",").map(s => s.trim()) : this.state.obs,
+      res: ds.res || "pixel"
+    };
+    const viewChanged = next.view !== this.state.view || next.hl.join() !== this.state.hl.join();
+    this.state = next;
+    this.renderState();
+    if (viewChanged) this.setView(this.targetFor(next.view, next.hl), 1400);
+  }
+  setYear(y) { if (Math.abs(y - this.state.year) < 1e-3) return; this.state.year = y; this.renderState(true); }
+
+  renderState(yearOnly) {
+    const st = this.state, L = LAYERS[st.layer], res = st.res || "pixel";
+    /* fills: district choropleth for admin/derived layers, or the raster layer
+       re-aggregated to districts / provinces / countries for the resolution walk */
+    const fillFn = f => layerColor(valueOf(f._d, st.layer, st.year, st.measure), L) || "#E6E6E4";
+    if (L.kind === "admin" || L.kind === "derived" || (L.kind === "raster" && res === "adm2")) {
+      this.pChoro.style("fill", fillFn);
+    } else {
+      this.pChoro.style("fill", "transparent");
+    }
+    this.pAdm1.style("fill", (L.kind === "raster" && res === "adm1") ? fillFn : "none");
+    this.pAdm0.style("fill", (L.kind === "raster" && res === "adm0") ? fillFn : "none");
+    this.pLakes.style("display", L.kind === "obs" ? "none" : null);
+    /* badge */
+    const yr = Math.round(st.year);
+    const RES_LABEL = { adm0: "national estimates", adm1: "13 provinces", adm2: "92 districts", pixel: "5 × 5 km estimates" };
+    if (L.kind === "obs") this.badge.innerHTML = `<small>observations</small>2000–${D.obsSummary ? Math.max(...D.obsSummary.years) : 2021}`;
+    else if (st.measure !== "mean") this.badge.innerHTML = `<small>${MEASURE_LABEL[st.measure]}</small>${yr}`;
+    else if (st.layer === "prevchange") this.badge.innerHTML = `<small>change since ${Y0}</small>${yr}`;
+    else this.badge.innerHTML = `<small>${L.kind === "raster" ? RES_LABEL[res] : "district estimates"}</small>${yr}`;
+    if (yearOnly) { this.requestDraw(); return; }
+    /* title + legend */
+    this.title.textContent = L.label;
+    this.renderLegend();
+    /* highlights + labels */
+    const hlF = st.hl.map(n => adm2ByName.get(n)).filter(Boolean);
+    this.gHl.selectAll("path").data(hlF, f => f.properties.code).join("path").attr("class", "hl").attr("d", this.path);
+    const labelNames = st.labels.length ? st.labels : st.hl;
+    const labF = labelNames.map(n => adm2ByName.get(n)).filter(Boolean).map(f => ({ f, c: f._c, minor: !st.hl.includes(f.properties.name) }));
+    this.gLabels.selectAll("text").data(labF, d => d.f.properties.code).join("text")
+      .attr("class", d => "place" + (d.minor ? " minor" : "")).attr("text-anchor", "middle").attr("dy", "0.35em")
+      .text(d => d.f.properties.name);
+    /* observations */
+    this.renderObs();
+    this.applyTransform();
+  }
+
+  renderObs() {
+    const st = this.state;
+    if (st.layer !== "obs" || !D.obs) { this.gObs.selectAll("circle").remove(); return; }
+    const o = D.obs, rows = [];
+    const rScale = d3.scaleSqrt().domain([0, d3.max(o.n)]).range([1.6, 13]);
+    for (let i = 0; i < o.lon.length; i++) {
+      if (!st.obs.includes(o.kind[i])) continue;
+      if (o.year[i] > st.year) continue;
+      const p = this.proj([o.lon[i], o.lat[i]]);
+      rows.push({ x: p[0], y: p[1], r: rScale(o.n[i]), kind: o.kind[i], year: o.year[i], n: o.n[i], rows: o.rows[i], lon: o.lon[i], lat: o.lat[i] });
+    }
+    rows.sort((a, b) => b.r - a.r);
+    const self = this;
+    this.gObs.selectAll("circle").data(rows).join("circle").attr("class", "obs")
+      .attr("cx", d => d.x).attr("cy", d => d.y).attr("r", d => d.r / this.k)
+      .style("fill", d => OBS[d.kind].color).style("fill-opacity", 0.55)
+      .on("pointerenter pointermove", function (ev, d) { self.hoverObs(d, ev); })
+      .on("pointerleave", () => this.hideTip());
+  }
+
+  renderLegend() {
+    const st = this.state, L = LAYERS[st.layer], lg = this.legend;
+    lg.innerHTML = "";
+    const add = (cls, text) => { const d = document.createElement("div"); d.className = cls; if (text != null) d.textContent = text; lg.appendChild(d); return d; };
+    if (L.kind === "obs") {
+      add("lg-title", "Data behind the model");
+      st.obs.forEach(k => {
+        const row = add("lg-row"); const dot = document.createElement("span"); dot.className = "lg-dot"; dot.style.background = OBS[k].color;
+        row.appendChild(dot); row.appendChild(document.createTextNode(OBS[k].label));
+      });
+      add("lg-note", "Dot area ∝ adults tested · 25 km cells");
+      return;
+    }
+    add("lg-title", L.label);
+    const bar = add("lg-bar");
+    const sc = add("lg-scale");
+    const span = t => { const s = document.createElement("span"); s.textContent = t; sc.appendChild(s); };
+    if (L.diverging) {
+      const neg = L.negStops.slice().reverse(), pos = L.posStops.slice(1);
+      bar.style.background = `linear-gradient(to right, ${neg.concat(pos).join(",")})`;
+      span(fmtVal(L.range[0], st.layer)); span(fmtVal(L.mid, st.layer)); span(fmtVal(L.range[1], st.layer) + "+");
+    } else {
+      bar.style.background = `linear-gradient(to right, ${PALETTES[L.palette].join(",")})`;
+      span(fmtVal(L.range[0], st.layer)); span(fmtVal(L.range[1], st.layer) + (L.rangeNote || L.kind === "derived" ? "+" : ""));
+    }
+    if (L.note) add("lg-note", L.note);
+    if (L.kind === "admin") add("lg-note", `${MEASURE_LABEL[st.measure]} · EPP district model, raked to GBD 2023`);
+    else if (L.kind === "raster") {
+      const res = st.res || "pixel";
+      add("lg-note", res === "pixel"
+        ? (st.layer === "prev" ? "Central estimate · MBG 5 × 5 km, raked to GBD" : "Central estimate · MBG 5 × 5 km · 2025 snapshot")
+        : "Population-weighted average of the 5 × 5 km cells");
+    }
+    if (L.kind === "admin" || L.kind === "derived") { const n = add("lg-note", "Grey = no estimate"); n.style.marginTop = "2px"; }
+  }
+
+  /* ---- hover ---- */
+  hover(f, ev, node) {
+    const st = this.state; if (st.layer === "obs") return;
+    d3.select(node).style("stroke", "#142027").style("stroke-opacity", 1).style("stroke-width", 1.6).raise();
+    const rec = f._d, name = f.properties.name, iso = f.properties.iso;
+    const tip = this.tip; tip.innerHTML = "";
+    const line = (cls, txt) => { const d = document.createElement("div"); d.className = cls; d.textContent = txt; tip.appendChild(d); return d; };
+    line("tt-name", name);
+    line("tt-sub", `${rec && rec.adm1Name ? rec.adm1Name + " · " : ""}${COUNTRY[iso] ? COUNTRY[iso].name : ""}`);
+    const L = LAYERS[st.layer], yr = Math.round(st.year);
+    if (L.kind === "derived") {
+      const v = derivedValue(rec, st.layer, yr, st.measure);
+      line("tt-val", v == null ? "no estimate" : fmtVal(v, st.layer) + (st.layer === "prevchange" ? " points" : " per 100 PLHIV"));
+      const pv = districtTriple(rec, "prev", yr), p0 = districtTriple(rec, "prev", Y0);
+      if (st.layer === "prevchange" && pv && p0) line("tt-sub", `${fmtVal(p0[0], "prev")} in ${Y0} → ${fmtVal(pv[0], "prev")} in ${yr}`);
+      if (st.layer === "ipr") { const it = districtTriple(rec, "inc", yr); if (it && pv) line("tt-sub", `${fmtVal(it[0], "inc")} new infections per 100 adults · prevalence ${fmtVal(pv[0], "prev")}`); }
+      if (st.layer === "mpr") { const mt = districtTriple(rec, "mort", yr); if (mt && pv) line("tt-sub", `${fmtVal(mt[0], "mort")} deaths per 100,000 adults · prevalence ${fmtVal(pv[0], "prev")}`); }
+      line("tt-sub", `${L.label} · ${yr}`);
+      this.showTip(ev); return;
+    }
+    const tri = districtTriple(rec, st.layer, yr);
+    if (!tri) line("tt-val", "no estimate");
+    else {
+      if (st.layer === "prev" && rec && rec.adm1 != null) {
+        const a1 = adm1Data.get(String(rec.adm1)); const av = a1 ? districtTriple(a1, "prev", yr) : null;
+        if (av && (st.res === "adm1" || st.res === "adm0")) line("tt-sub", `${a1.name}: ${fmtVal(av[0], "prev")}`);
+      }
+      const v = line("tt-val", fmtVal(tri[MEASURE_IDX[st.measure] || 0], st.layer));
+      if (tri.length > 2) line("tt-sub", `95% UI ${fmtVal(tri[1], st.layer)} – ${fmtVal(tri[2], st.layer)}`);
+      if (st.layer === "prev") {
+        const p00 = districtTriple(rec, "prev", Y0);
+        if (p00 && yr !== Y0) line("tt-sub", `${Y0}: ${fmtVal(p00[0], "prev")}`);
+      }
+      if (st.layer === "art" || st.layer === "vls") {
+        const other = st.layer === "art" ? "vls" : "art", ot = districtTriple(rec, other, yr);
+        const pv = districtTriple(rec, "prev", yr);
+        if (ot) line("tt-sub", `${other === "vls" ? "Viral suppression" : "ART coverage"} ${fmtVal(ot[0], other)}`);
+        if (pv) line("tt-sub", `Prevalence ${fmtVal(pv[0], "prev")}`);
+      }
+      v.title = `${L.label}, ${yr}`;
+    }
+    line("tt-sub", `${L.label.split(",")[0]} · ${yr}`);
+    this.showTip(ev);
+  }
+  unhover(node) {
+    d3.select(node).style("stroke", null).style("stroke-opacity", null).style("stroke-width", null);
+    this.hideTip();
+  }
+  hoverObs(d, ev) {
+    const tip = this.tip; tip.innerHTML = "";
+    const line = (cls, txt) => { const e = document.createElement("div"); e.className = cls; e.textContent = txt; tip.appendChild(e); };
+    line("tt-name", OBS[d.kind].label);
+    line("tt-val", `${fmtInt(d.n)} adults tested`);
+    line("tt-sub", `${d.year} · ${d.rows} observation${d.rows === 1 ? "" : "s"} in this 25 km cell`);
+    this.showTip(ev);
+  }
+  showTip(ev) {
+    const r = this.el.getBoundingClientRect();
+    let x = ev.clientX - r.left, y = ev.clientY - r.top;
+    x = Math.max(120, Math.min(this.W - 120, x));
+    this.tip.style.left = x + "px"; this.tip.style.top = y + "px";
+    this.tip.classList.add("show");
+  }
+  hideTip() { this.tip.classList.remove("show"); }
+}
+
+/* ------------------------------------------------------------------ scrolly */
+function setupScrolly(section, onActivate, onProgress) {
+  const steps = $$(".step", section);
+  let active = -1;
+  const activate = i => {
+    if (i === active) return; active = i;
+    steps.forEach((s, j) => s.classList.toggle("is-active", j === i));
+    onActivate(steps[i], i, steps);
+  };
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) activate(steps.indexOf(e.target)); });
+  }, { rootMargin: "-42% 0px -42% 0px", threshold: 0 });
+  steps.forEach(s => io.observe(s));
+  if (onProgress) {
+    let raf = false;
+    const tick = () => {
+      raf = false;
+      if (active < 0 || active >= steps.length - 1) return;
+      const a = steps[active].getBoundingClientRect(), b = steps[active + 1].getBoundingClientRect();
+      const ca = a.top + a.height / 2, cb = b.top + b.height / 2, mid = window.innerHeight / 2;
+      const p = Math.max(0, Math.min(1, (mid - ca) / (cb - ca)));
+      onProgress(steps[active], steps[active + 1], p);
+    };
+    window.addEventListener("scroll", () => { if (!raf) { raf = true; requestAnimationFrame(tick); } }, { passive: true });
+  }
+  return { steps, activate: i => activate(i) };
+}
+
+function wireMapSection(section) {
+  const map = new StoryMap($(".map-graphic", section));
+  setupScrolly(section, step => map.setStep(step), (step, next, p) => {
+    if (step.dataset.scrub !== "1") return;
+    const y0 = +step.dataset.year, y1 = +next.dataset.year;
+    if (isFinite(y0) && isFinite(y1) && step.dataset.layer === next.dataset.layer) map.setYear(lerp(y0, y1, p));
+  });
+  return map;
+}
+$$(".scrolly").forEach(sec => { if ($(".map-graphic", sec)) wireMapSection(sec); });
+
+/* ------------------------------------------------------------------ national series helpers */
+const nat = (layer, iso) => D.national[layer][iso].map(v => v == null ? null : (Array.isArray(v) ? v : [v]));
+const NAT = { prev: { MWI: nat("prev", "MWI"), ZWE: nat("prev", "ZWE") },
+              inc:  { MWI: nat("inc", "MWI"),  ZWE: nat("inc", "ZWE") },
+              mort: { MWI: nat("mort", "MWI"), ZWE: nat("mort", "ZWE") },
+              art:  { MWI: nat("art", "MWI"),  ZWE: nat("art", "ZWE") },
+              vls:  { MWI: nat("vls", "MWI"),  ZWE: nat("vls", "ZWE") } };
+
+/* ------------------------------------------------------------------ You Draw It */
+(function youDrawIt() {
+  const host = $("#ydi"); if (!host) return;
+  const actual = NAT.prev.ZWE.map(v => v[0]), actualM = NAT.prev.MWI.map(v => v[0]);
+  const W = Math.max(320, host.clientWidth), H = Math.min(420, Math.max(300, W * 0.5));
+  const m = { t: 24, r: 96, b: 36, l: 44 };
+  const x = d3.scaleLinear().domain([Y0, YEARS[NY - 1]]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, 35]).range([H - m.b, m.t]);
+  const svg = d3.select(host).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("width", "100%");
+  svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(7)).join("line")
+    .attr("x1", m.l).attr("x2", W - m.r).attr("y1", d => y(d)).attr("y2", d => y(d));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).tickValues([2000, 2005, 2010, 2015, 2020, 2025]).tickFormat(d3.format("d")).tickSize(4));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(7).tickFormat(d => d + "%").tickSize(0)).select(".domain").remove();
+  svg.append("text").attr("class", "prompt").attr("x", m.l).attr("y", 14).text("Adults 15–49 living with HIV, Zimbabwe (%)");
+  const line = d3.line().x((d, i) => x(Y0 + i)).y(d => y(d)).defined(d => d != null);
+  const guess = new Array(NY).fill(null); guess[0] = actual[0];
+  svg.append("circle").attr("cx", x(Y0)).attr("cy", y(actual[0])).attr("r", 5).style("fill", COUNTRY.ZWE.color).style("stroke", "#FFFEFC").style("stroke-width", 2);
+  svg.append("text").attr("class", "end-label").attr("x", x(Y0) + 10).attr("y", y(actual[0]) - 10).text(`2000: ${actual[0].toFixed(1)}%`);
+  const prompt = svg.append("text").attr("class", "prompt big").attr("x", (x(Y0) + x(2025)) / 2).attr("y", y(16)).attr("text-anchor", "middle")
+    .text("Draw your guess from here →");
+  const gPath = svg.append("path").attr("class", "guess");
+  const aPath = svg.append("path").attr("class", "actual");
+  const mPath = svg.append("path").attr("class", "actual-mwi").style("opacity", 0);
+  const endLabels = svg.append("g");
+  const reveal = $("#ydi-reveal"), skip = $("#ydi-skip"), hint = $("#ydi-hint"), result = $("#ydi-result");
+  let drawing = false, done = false, revealed = false, lastIdx = 0;
+
+  function pt(ev) {
+    const r = svg.node().getBoundingClientRect();
+    const sx = W / r.width, sy = H / r.height;
+    return [(ev.clientX - r.left) * sx, (ev.clientY - r.top) * sy];
+  }
+  function onMove(ev) {
+    if (!drawing || revealed) return;
+    const [px, py] = pt(ev);
+    const yr = Math.max(Y0, Math.min(YEARS[NY - 1], x.invert(px)));
+    const idx = Math.round(yr - Y0), val = Math.max(0, Math.min(35, y.invert(py)));
+    if (idx <= lastIdx && lastIdx > 0) return;   // only move forward
+    for (let i = lastIdx + 1; i <= idx; i++) guess[i] = lerp(guess[lastIdx], val, (i - lastIdx) / (idx - lastIdx || 1));
+    lastIdx = Math.max(lastIdx, idx);
+    gPath.attr("d", line(guess));
+    prompt.style("opacity", 0);
+    if (lastIdx >= NY - 1 && !done) { done = true; reveal.disabled = false; hint.textContent = "Done. Reveal when ready."; }
+    else hint.textContent = `Drawing… ${Y0 + lastIdx}`;
+  }
+  svg.on("pointerdown", ev => { if (revealed) return; drawing = true; svg.node().setPointerCapture(ev.pointerId); onMove(ev); });
+  svg.on("pointermove", onMove);
+  svg.on("pointerup pointercancel", () => { drawing = false; if (done && !revealed) doReveal(); });
+
+  function doReveal() {
+    if (revealed) return; revealed = true;
+    reveal.disabled = true; skip.disabled = true; hint.textContent = "";
+    aPath.attr("d", line(actual));
+    const len = aPath.node().getTotalLength();
+    aPath.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
+      .transition().duration(REDUCED ? 0 : 1800).ease(d3.easeCubicOut).attr("stroke-dashoffset", 0)
+      .on("end", () => {
+        mPath.attr("d", line(actualM)).transition().duration(600).style("opacity", 1);
+        const last = NY - 1;
+        const lab = (yy, txt, col) => {
+          const g = endLabels.append("g").attr("transform", `translate(${x(YEARS[last]) + 8},${y(yy)})`);
+          g.append("line").attr("x1", -4).attr("x2", 0).attr("y1", 0).attr("y2", 0).style("stroke", col).style("stroke-width", 3);
+          g.append("text").attr("class", "end-label").attr("x", 6).attr("dy", "0.35em").text(txt);
+        };
+        lab(actual[last] + 1.2, `Zimbabwe ${actual[last].toFixed(1)}%`, COUNTRY.ZWE.color);
+        lab(actualM[last] - 1.2, `Malawi ${actualM[last].toFixed(1)}%`, COUNTRY.MWI.color);
+        if (done) {
+          const g25 = guess[last], diff = g25 - actual[last];
+          const errs = guess.map((g, i) => g == null ? null : g - actual[i]).filter(v => v != null);
+          const mae = d3.mean(errs.map(Math.abs)), bias = d3.mean(errs);
+          const dir = Math.abs(diff) < 1.5 ? "almost exactly the estimate" : (diff > 0 ? `${diff.toFixed(1)} points above the estimate` : `${(-diff).toFixed(1)} points below the estimate`);
+          result.textContent = `You drew ${g25.toFixed(1)}% for 2025, ${dir} of ${actual[last].toFixed(1)}%. Across the 25 years your line was on average ${mae.toFixed(1)} points off, and ${bias > 0.5 ? "mostly too high" : bias < -0.5 ? "mostly too low" : "neither too high nor too low overall"}. Malawi, shown in teal, started far lower and has fallen more slowly.`;
+        } else {
+          result.textContent = `Zimbabwe fell from ${actual[0].toFixed(1)}% to ${actual[last].toFixed(1)}%; Malawi from ${actualM[0].toFixed(1)}% to ${actualM[last].toFixed(1)}%. Most of Zimbabwe's decline happened before 2010.`;
+        }
+      });
+  }
+  reveal.onclick = doReveal;
+  skip.onclick = () => { prompt.style("opacity", 0); doReveal(); };
+})();
+
+/* ------------------------------------------------------------------ three curves (sticky) */
+(function curves() {
+  const host = $("#curves-graphic"); if (!host) return;
+  const panels = [
+    { key: "prev", title: "Adults living with HIV", sub: "% of adults 15–49", fmt: v => v.toFixed(1) + "%", ymax: 32 },
+    { key: "inc",  title: "New infections", sub: "per 100 adults per year", fmt: v => v.toFixed(2), ymax: 2.3 },
+    { key: "mort", title: "HIV deaths", sub: "per 100,000 adults per year", fmt: v => fmtInt(v), ymax: 2000 }
+  ];
+  let stage = 1;
+  const svg = d3.select(host).append("svg");
+  const tip = document.createElement("div"); tip.className = "tooltip"; host.appendChild(tip);
+  host.classList.add("chart");
+  function render() {
+    const W = host.clientWidth, H = host.clientHeight;
+    if (W < 240 || H < 240) return;   // transient sizes during viewport changes
+    svg.attr("viewBox", `0 0 ${W} ${H}`);
+    svg.selectAll("*").remove();
+    const top = 26, gap = 30, m = { l: 52, r: 118 };
+    const ph = (H - top - gap * 2 - 44) / 3;
+    const x = d3.scaleLinear().domain([Y0, YEARS[NY - 1]]).range([m.l, W - m.r]);
+    const line = (y) => d3.line().x((d, i) => x(Y0 + i)).y(d => y(d[0])).defined(d => d != null);
+    const area = (y) => d3.area().x((d, i) => x(Y0 + i)).y0(d => y(d[1])).y1(d => y(d[2])).defined(d => d != null && d.length > 2);
+    panels.forEach((p, pi) => {
+      const y0 = top + pi * (ph + gap);
+      const g = svg.append("g").attr("class", "panel").attr("data-panel", pi + 1).style("opacity", pi + 1 <= stage ? 1 : 0.12);
+      const y = d3.scaleLinear().domain([0, p.ymax]).range([y0 + ph, y0 + 18]);
+      p.y = y;
+      g.append("text").attr("class", "panel-title").attr("x", m.l).attr("y", y0 + 4).text(p.title);
+      g.append("text").attr("class", "panel-sub").attr("x", m.l + 8 + p.title.length * 7.6).attr("y", y0 + 4).text(p.sub);
+      g.append("g").attr("class", "grid").selectAll("line").data(y.ticks(4)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", d => y(d)).attr("y2", d => y(d));
+      g.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(0).tickFormat(d => p.key === "mort" ? fmtInt(d) : (p.key === "prev" ? d + "%" : d))).select(".domain").remove();
+      if (pi === panels.length - 1) g.append("g").attr("class", "axis").attr("transform", `translate(0,${y0 + ph})`).call(d3.axisBottom(x).tickValues([2000, 2005, 2010, 2015, 2020, 2025]).tickFormat(d3.format("d")).tickSize(4));
+      ["ZWE", "MWI"].forEach(iso => {
+        const ser = NAT[p.key][iso];
+        g.append("path").attr("class", "band").attr("d", area(y)(ser)).style("fill", COUNTRY[iso].color);
+        g.append("path").attr("class", "series").attr("d", line(y)(ser)).style("stroke", COUNTRY[iso].color);
+      });
+      /* end labels: spread apart when the two series converge, with a leader to the line end */
+      const ends = ["ZWE", "MWI"].map(iso => ({ iso, yv: y(NAT[p.key][iso][NY - 1][0]), v: NAT[p.key][iso][NY - 1][0] })).sort((a, b) => a.yv - b.yv);
+      const minGap = 14;
+      if (ends[1].yv - ends[0].yv < minGap) { const mid = (ends[0].yv + ends[1].yv) / 2; ends[0].ly = mid - minGap / 2; ends[1].ly = mid + minGap / 2; }
+      else ends.forEach(e => { e.ly = e.yv; });
+      ends.forEach(e => {
+        const x0 = x(YEARS[NY - 1]) + 5;
+        g.append("path").attr("class", "annot-line").attr("d", `M${x0},${e.yv} L${x0 + 8},${e.ly}`).style("stroke", COUNTRY[e.iso].color).style("stroke-width", 2);
+        g.append("text").attr("class", "end-label").attr("x", x0 + 12).attr("y", e.ly).attr("dy", "0.35em").text(`${COUNTRY[e.iso].name} ${p.fmt(e.v)}`);
+      });
+      /* peak / plateau annotations */
+      if (p.key === "mort") {
+        const zw = NAT.mort.ZWE.map(v => v[0]), pk = d3.maxIndex(zw);
+        g.append("line").attr("class", "annot-line").attr("x1", x(Y0 + pk)).attr("x2", x(Y0 + pk)).attr("y1", y(zw[pk]) - 4).attr("y2", y(p.ymax) + 2);
+        g.append("text").attr("class", "annot").attr("x", x(Y0 + pk) + 5).attr("y", y(p.ymax) + 12).text(`Peak ${Y0 + pk}: ${fmtInt(zw[pk])} per 100,000 in Zimbabwe`);
+      }
+      if (p.key === "prev" && stage >= 4) {
+        const mw = NAT.prev.MWI.map(v => v[0]), mi = d3.minIndex(mw);
+        g.append("rect").attr("x", x(2019)).attr("y", y(p.ymax)).attr("width", x(2025) - x(2019)).attr("height", y(0) - y(p.ymax)).style("fill", "#142027").style("opacity", 0.05);
+        g.append("text").attr("class", "annot").attr("x", x(2019) - 6).attr("y", y(p.ymax) + 14).attr("text-anchor", "end").text(`Malawi bottoms out in ${Y0 + mi} at ${mw[mi].toFixed(1)}% and drifts up`);
+      }
+    });
+    /* legend (2 series -> always present) */
+    const lg = svg.append("g").attr("transform", `translate(${m.l},${H - 14})`);
+    ["MWI", "ZWE"].forEach((iso, i) => {
+      const gg = lg.append("g").attr("transform", `translate(${i * 120},0)`);
+      gg.append("line").attr("x1", 0).attr("x2", 16).style("stroke", COUNTRY[iso].color).style("stroke-width", 3);
+      gg.append("text").attr("x", 22).attr("dy", "0.35em").text(COUNTRY[iso].name);
+    });
+    svg.append("text").attr("x", W - m.r).attr("y", H - 14).attr("dy", "0.35em").attr("text-anchor", "end").attr("class", "panel-sub").text("Shaded bands: 95% uncertainty intervals");
+    /* crosshair + tooltip */
+    const cross = svg.append("line").attr("class", "annot-line").style("opacity", 0).attr("y1", top).attr("y2", H - 44);
+    const overlay = svg.append("rect").attr("x", m.l).attr("y", top).attr("width", W - m.l - m.r).attr("height", H - top - 44).style("fill", "transparent");
+    overlay.on("pointermove", ev => {
+      const [px] = d3.pointer(ev, svg.node());
+      const yr = Math.round(Math.max(Y0, Math.min(YEARS[NY - 1], x.invert(px)))), i = yr - Y0;
+      cross.attr("x1", x(yr)).attr("x2", x(yr)).style("opacity", 1);
+      tip.innerHTML = "";
+      const add = (cls, txt) => { const d = document.createElement("div"); d.className = cls; d.textContent = txt; tip.appendChild(d); return d; };
+      add("tt-name", String(yr));
+      panels.slice(0, stage).forEach(p => {
+        add("tt-sub", p.title);
+        ["ZWE", "MWI"].forEach(iso => {
+          const v = NAT[p.key][iso][i]; if (!v) return;
+          const row = add("tt-row"); row.innerHTML = "";
+          const k = document.createElement("span"); k.className = "tt-key"; k.style.background = COUNTRY[iso].color;
+          const l = document.createElement("span"); l.appendChild(k); l.appendChild(document.createTextNode(COUNTRY[iso].name));
+          const r = document.createElement("strong"); r.textContent = p.fmt(v[0]) + (v.length > 2 ? ` (${p.fmt(v[1])}–${p.fmt(v[2])})` : "");
+          row.appendChild(l); row.appendChild(r);
+        });
+      });
+      const rct = host.getBoundingClientRect(), sx = rct.width / W;
+      tip.style.left = Math.max(130, Math.min(rct.width - 130, x(yr) * sx)) + "px";
+      tip.style.top = (ev.clientY - rct.top) + "px"; tip.classList.add("show");
+    }).on("pointerleave", () => { cross.style("opacity", 0); tip.classList.remove("show"); });
+  }
+  render(); window.addEventListener("resize", render);
+  setupScrolly($("#sec-curves"), step => { stage = +step.dataset.curve || 1; render(); });
+})();
+
+/* ------------------------------------------------------------------ dumbbell + inequality */
+function tableFor(rows, cols) {
+  const t = document.createElement("table"); t.className = "data-table";
+  const th = t.createTHead().insertRow(); cols.forEach(c => { const h = document.createElement("th"); h.textContent = c.label; th.appendChild(h); });
+  const tb = t.createTBody();
+  rows.forEach(r => { const tr = tb.insertRow(); cols.forEach(c => { const td = tr.insertCell(); td.textContent = c.get(r); }); });
+  return t;
+}
+$$(".table-toggle").forEach(btn => btn.onclick = () => {
+  const wrap = $(`#${btn.dataset.table}-table`); wrap.hidden = !wrap.hidden;
+  btn.textContent = wrap.hidden ? "Show as table" : "Hide table";
+});
+
+/* static charts are rebuilt on resize (registered below), so each builder starts from an empty host */
+const CHARTS = [];
+CHARTS.push(function dumbbell() {
+  const host = $("#dumbbell-chart"); if (!host) return;
+  host.innerHTML = ""; $("#dumbbell-table").innerHTML = "";
+  const i25 = NY - 1, yr = YEARS[i25];
+  const rows = D.adm1.map(r => ({ name: r.name, iso: r.iso, p0: r.prev[0], p1: r.prev[i25] })).filter(r => r.p0 != null && r.p1 != null)
+    .sort((a, b) => b.p0 - a.p0);
+  const W = Math.max(320, host.clientWidth), rowH = 26, m = { t: 30, r: 30, b: 34, l: 150 };
+  const H = m.t + rows.length * rowH + m.b;
+  const x = d3.scaleLinear().domain([0, Math.ceil(d3.max(rows, d => d.p0) / 5) * 5]).range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(rows.map(d => d.name)).range([m.t, m.t + rows.length * rowH]);
+  const svg = d3.select(host).append("svg").attr("viewBox", `0 0 ${W} ${H}`);
+  svg.append("g").attr("class", "grid").selectAll("line").data(x.ticks(8)).join("line").attr("x1", d => x(d)).attr("x2", d => x(d)).attr("y1", m.t).attr("y2", H - m.b);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b + 6})`).call(d3.axisBottom(x).ticks(8).tickFormat(d => d + "%").tickSize(0)).select(".domain").remove();
+  svg.append("text").attr("class", "panel-sub").attr("x", W - m.r).attr("y", 12).attr("text-anchor", "end").text(`HIV prevalence, adults 15–49: ${Y0} (open) → ${yr} (filled)`);
+  const g = svg.append("g").selectAll("g").data(rows).join("g").attr("transform", d => `translate(0,${y(d.name) + rowH / 2})`);
+  g.append("line").attr("class", "db-line").attr("x1", d => x(d.p0)).attr("x2", d => x(d.p1)).style("stroke", d => COUNTRY[d.iso].color).style("opacity", 0.5);
+  g.append("circle").attr("class", "db-open").attr("cx", d => x(d.p0)).attr("r", 5.5).style("stroke", d => COUNTRY[d.iso].color);
+  g.append("circle").attr("class", "dot").attr("cx", d => x(d.p1)).attr("r", 6).style("fill", d => COUNTRY[d.iso].color);
+  g.append("text").attr("class", "cat-label").attr("x", m.l - 10).attr("dy", "0.35em").attr("text-anchor", "end").text(d => d.name);
+  /* direct labels only on the extremes: above the first row, below the last, so they never run off the right edge */
+  const first = rows[0], last = rows[rows.length - 1];
+  g.filter(d => d === first).append("text").attr("class", "end-label").attr("x", d => x(d.p0) + 6).attr("y", -10).attr("text-anchor", "end").text(d => `${d.p0.toFixed(1)}% → ${d.p1.toFixed(1)}%`);
+  g.filter(d => d === last).append("text").attr("class", "end-label").attr("x", d => x(d.p1) - 6).attr("y", 16).attr("text-anchor", "start").text(d => `${d.p0.toFixed(1)}% → ${d.p1.toFixed(1)}%`);
+  const tip = document.createElement("div"); tip.className = "tooltip"; host.appendChild(tip);
+  svg.append("g").selectAll("rect").data(rows).join("rect").attr("x", 0).attr("y", d => y(d.name)).attr("width", W).attr("height", rowH).style("fill", "transparent")
+    .on("pointerenter pointermove", (ev, d) => {
+      g.style("opacity", r => r === d ? 1 : 0.4); tip.innerHTML = "";
+      const add = (cls, txt) => { const e = document.createElement("div"); e.className = cls; e.textContent = txt; tip.appendChild(e); };
+      add("tt-name", d.name); add("tt-sub", COUNTRY[d.iso].name);
+      add("tt-val", `${d.p0.toFixed(1)}% → ${d.p1.toFixed(1)}%`); add("tt-sub", `${(d.p1 - d.p0).toFixed(1)} points · ${Math.round(100 * (d.p1 / d.p0 - 1))}% relative`);
+      const rct = host.getBoundingClientRect(), sx = rct.width / W;
+      tip.style.left = Math.max(130, Math.min(rct.width - 130, ((x(d.p0) + x(d.p1)) / 2) * sx)) + "px"; tip.style.top = ((y(d.name) + rowH / 2) * sx) + "px"; tip.classList.add("show");
+    }).on("pointerleave", () => { g.style("opacity", 1); tip.classList.remove("show"); });
+  $("#dumbbell-table").appendChild(tableFor(rows, [
+    { label: "Province / region", get: r => r.name }, { label: "Country", get: r => COUNTRY[r.iso].name },
+    { label: `Prevalence ${Y0}`, get: r => r.p0.toFixed(1) + "%" }, { label: `Prevalence ${yr}`, get: r => r.p1.toFixed(1) + "%" },
+    { label: "Change (points)", get: r => (r.p1 - r.p0).toFixed(1) }, { label: "Relative change", get: r => Math.round(100 * (r.p1 / r.p0 - 1)) + "%" }]));
+});
+
+CHARTS.push(function inequality() {
+  const host = $("#ineq-chart"); if (!host) return;
+  host.innerHTML = "";
+  /* ratio of the 90th to the 10th percentile district, per country, per year (central estimates) */
+  const series = {};
+  ["MWI", "ZWE"].forEach(iso => {
+    series[iso] = YEARS.map((y, i) => {
+      const v = D.adm2.filter(r => r.iso === iso && r.prev[i] != null).map(r => r.prev[i]).sort(d3.ascending);
+      return v.length ? d3.quantile(v, 0.9) / d3.quantile(v, 0.1) : null;
+    });
+  });
+  const W = Math.max(320, host.clientWidth), H = Math.min(300, Math.max(220, W * 0.36)), m = { t: 26, r: 120, b: 32, l: 40 };
+  const x = d3.scaleLinear().domain([Y0, YEARS[NY - 1]]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([1, Math.ceil(d3.max(Object.values(series).flat()) * 2) / 2]).range([H - m.b, m.t]);
+  const svg = d3.select(host).append("svg").attr("viewBox", `0 0 ${W} ${H}`);
+  svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(5)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", d => y(d)).attr("y2", d => y(d));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([2000, 2005, 2010, 2015, 2020, 2025]).tickFormat(d3.format("d")).tickSize(4));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d => d + "×").tickSize(0)).select(".domain").remove();
+  svg.append("text").attr("class", "panel-sub").attr("x", m.l).attr("y", 12).text("Highest-decile district ÷ lowest-decile district, HIV prevalence");
+  const line = d3.line().x((d, i) => x(Y0 + i)).y(d => y(d)).defined(d => d != null);
+  ["ZWE", "MWI"].forEach(iso => {
+    svg.append("path").attr("class", "series").attr("d", line(series[iso])).style("stroke", COUNTRY[iso].color);
+    const last = series[iso][NY - 1];
+    const g = svg.append("g").attr("transform", `translate(${x(YEARS[NY - 1]) + 6},${y(last)})`);
+    g.append("line").attr("x1", 0).attr("x2", 8).style("stroke", COUNTRY[iso].color).style("stroke-width", 3);
+    g.append("text").attr("class", "end-label").attr("x", 12).attr("dy", "0.35em").text(`${COUNTRY[iso].name} ${last.toFixed(1)}×`);
+  });
+  const tip = document.createElement("div"); tip.className = "tooltip"; host.appendChild(tip);
+  const cross = svg.append("line").attr("class", "annot-line").style("opacity", 0).attr("y1", m.t).attr("y2", H - m.b);
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", ev => {
+      const [px] = d3.pointer(ev, svg.node()); const yr = Math.round(Math.max(Y0, Math.min(YEARS[NY - 1], x.invert(px)))), i = yr - Y0;
+      cross.attr("x1", x(yr)).attr("x2", x(yr)).style("opacity", 1); tip.innerHTML = "";
+      const add = (cls, txt) => { const e = document.createElement("div"); e.className = cls; e.textContent = txt; tip.appendChild(e); return e; };
+      add("tt-name", String(yr));
+      ["ZWE", "MWI"].forEach(iso => { const row = add("tt-row", ""); const k = document.createElement("span"); k.className = "tt-key"; k.style.background = COUNTRY[iso].color;
+        const l = document.createElement("span"); l.appendChild(k); l.appendChild(document.createTextNode(COUNTRY[iso].name)); const r = document.createElement("strong"); r.textContent = series[iso][i].toFixed(2) + "×"; row.appendChild(l); row.appendChild(r); });
+      const rct = host.getBoundingClientRect(), sx = rct.width / W;
+      tip.style.left = Math.max(110, Math.min(rct.width - 110, x(yr) * sx)) + "px"; tip.style.top = (m.t + 30) * sx + "px"; tip.classList.add("show");
+    }).on("pointerleave", () => { cross.style("opacity", 0); tip.classList.remove("show"); });
+});
+
+/* ------------------------------------------------------------------ caterpillar */
+CHARTS.push(function caterpillar() {
+  const host = $("#cat-chart"); if (!host) return;
+  host.innerHTML = ""; $("#cat-table").innerHTML = "";
+  const yr = YEARS[NY - 1];
+  const rows = D.adm2.map(r => { const t = r.inc[NY - 1]; return t ? { name: r.name, iso: r.iso, adm1: r.adm1Name, m: t[0], l: t[1], u: t[2] } : null; }).filter(Boolean)
+    .sort((a, b) => b.m - a.m);
+  const W = Math.max(320, host.clientWidth), rowH = 12, m = { t: 26, r: 24, b: 30, l: 108 };
+  const H = m.t + rows.length * rowH + m.b;
+  const x = d3.scaleLinear().domain([0, Math.min(2.6, d3.max(rows, d => d.u))]).range([m.l, W - m.r]).nice();
+  const y = d3.scaleBand().domain(rows.map(d => d.name)).range([m.t, m.t + rows.length * rowH]);
+  const svg = d3.select(host).append("svg").attr("viewBox", `0 0 ${W} ${H}`);
+  svg.append("g").attr("class", "grid").selectAll("line").data(x.ticks(6)).join("line").attr("x1", d => x(d)).attr("x2", d => x(d)).attr("y1", m.t).attr("y2", H - m.b);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${m.t - 6})`).call(d3.axisTop(x).ticks(6).tickSize(0)).select(".domain").remove();
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b + 6})`).call(d3.axisBottom(x).ticks(6).tickSize(0)).select(".domain").remove();
+  svg.append("text").attr("class", "panel-sub").attr("x", W - m.r).attr("y", 10).attr("text-anchor", "end").text(`New infections per 100 adults, ${yr}`);
+  const g = svg.append("g").selectAll("g").data(rows).join("g").attr("transform", d => `translate(0,${y(d.name) + rowH / 2})`);
+  g.append("line").attr("class", "whisker").attr("x1", d => x(d.l)).attr("x2", d => x(Math.min(d.u, x.domain()[1]))).style("stroke", d => COUNTRY[d.iso].color).style("opacity", 0.55);
+  g.append("circle").attr("class", "dot").attr("cx", d => x(d.m)).attr("r", 4).style("fill", d => COUNTRY[d.iso].color);
+  g.append("text").attr("class", "cat-label").attr("x", m.l - 8).attr("dy", "0.35em").attr("text-anchor", "end").text(d => d.name);
+  g.filter(d => d.u > x.domain()[1]).append("text").attr("class", "panel-sub").attr("x", W - m.r + 2).attr("dy", "0.35em").text("→");
+  /* hit rows */
+  const tip = document.createElement("div"); tip.className = "tooltip"; host.appendChild(tip);
+  const hit = svg.append("g").selectAll("rect").data(rows).join("rect").attr("x", 0).attr("y", d => y(d.name)).attr("width", W).attr("height", rowH).style("fill", "transparent");
+  hit.on("pointerenter pointermove", (ev, d) => {
+    g.style("opacity", r => r === d ? 1 : 0.35);
+    tip.innerHTML = "";
+    const add = (cls, txt) => { const e = document.createElement("div"); e.className = cls; e.textContent = txt; tip.appendChild(e); };
+    add("tt-name", d.name); add("tt-sub", `${d.adm1} · ${COUNTRY[d.iso].name}`);
+    add("tt-val", `${d.m.toFixed(2)} per 100`); add("tt-sub", `95% UI ${d.l.toFixed(2)} – ${d.u.toFixed(2)} · ${yr}`);
+    const rct = host.getBoundingClientRect(), sx = rct.width / W;
+    tip.style.left = Math.max(130, Math.min(rct.width - 130, x(d.m) * sx)) + "px";
+    tip.style.top = ((y(d.name) + rowH / 2) * sx) + "px"; tip.classList.add("show");
+  }).on("pointerleave", () => { g.style("opacity", 1); tip.classList.remove("show"); });
+  $("#cat-table").appendChild(tableFor(rows, [
+    { label: "District", get: r => r.name }, { label: "Country", get: r => COUNTRY[r.iso].name },
+    { label: `Incidence ${yr} (per 100)`, get: r => r.m.toFixed(2) }, { label: "Lower", get: r => r.l.toFixed(2) }, { label: "Upper", get: r => r.u.toFixed(2) }]));
+});
+
+/* ------------------------------------------------------------------ quadrant scatter */
+CHARTS.push(function quadrant() {
+  const host = $("#quad-chart"); if (!host) return;
+  host.innerHTML = ""; $("#quad-table").innerHTML = "";
+  const yr = YEARS[NY - 1], i = NY - 1;
+  const natl = { MWI: { prev: NAT.prev.MWI[i][0], art: NAT.art.MWI[i][0] }, ZWE: { prev: NAT.prev.ZWE[i][0], art: NAT.art.ZWE[i][0] } };
+  const rows = D.adm2.map(r => ({ name: r.name, iso: r.iso, adm1: r.adm1Name, prev: r.prev[i], art: r.art[i], vls: r.vls[i] }))
+    .filter(r => r.prev != null && r.art != null);
+  rows.forEach(r => { r.priority = r.prev > natl[r.iso].prev && r.art < natl[r.iso].art; });
+  const W = Math.max(320, host.clientWidth), H = Math.min(560, Math.max(380, W * 0.6));
+  const m = { t: 28, r: 24, b: 44, l: 52 };
+  const x = d3.scaleLinear().domain([d3.min(rows, d => d.prev) - 1, d3.max(rows, d => d.prev) + 1]).range([m.l, W - m.r]).nice();
+  const y = d3.scaleLinear().domain([d3.min(rows, d => d.art) - 2, d3.max(rows, d => d.art) + 2]).range([H - m.b, m.t]).nice();
+  const svg = d3.select(host).append("svg").attr("viewBox", `0 0 ${W} ${H}`);
+  svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(6)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", d => y(d)).attr("y2", d => y(d));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(8).tickFormat(d => d + "%").tickSize(4));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(d => d + "%").tickSize(0)).select(".domain").remove();
+  svg.append("text").attr("class", "panel-sub").attr("x", W - m.r).attr("y", H - 8).attr("text-anchor", "end").text(`HIV prevalence, adults 15–49, ${yr} →`);
+  svg.append("text").attr("class", "panel-sub").attr("x", m.l).attr("y", 14).text(`↑ ART coverage among people living with HIV, ${yr}`);
+  ["MWI", "ZWE"].forEach(iso => {
+    const c = COUNTRY[iso].color, leftSide = iso === "MWI";   // the two prevalence lines sit close: label on opposite sides
+    svg.append("line").attr("class", "quad-line").attr("x1", x(natl[iso].prev)).attr("x2", x(natl[iso].prev)).attr("y1", m.t).attr("y2", H - m.b).style("stroke", c).style("opacity", 0.55);
+    svg.append("line").attr("class", "quad-line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(natl[iso].art)).attr("y2", y(natl[iso].art)).style("stroke", c).style("opacity", 0.55);
+    svg.append("text").attr("class", "quad-label").attr("x", x(natl[iso].prev) + (leftSide ? -5 : 5)).attr("y", m.t + 10)
+      .attr("text-anchor", leftSide ? "end" : "start").text(`${COUNTRY[iso].name} national ${natl[iso].prev.toFixed(1)}%`);
+    svg.append("text").attr("class", "quad-label").attr("x", m.l + 4).attr("y", y(natl[iso].art) - 4).text(`${COUNTRY[iso].name} national ART ${natl[iso].art.toFixed(1)}%`);
+  });
+  const dots = svg.append("g").selectAll("circle").data(rows).join("circle").attr("class", d => "dot" + (d.priority ? "" : " dim"))
+    .attr("cx", d => x(d.prev)).attr("cy", d => y(d.art)).attr("r", d => d.priority ? 6 : 4.5).style("fill", d => COUNTRY[d.iso].color);
+  /* label the priority districts plus the extremes, spreading vertically to limit collisions */
+  const pri = rows.filter(d => d.priority);
+  const zwe = rows.filter(d => d.iso === "ZWE");
+  const extremes = [d3.least(rows, d => d.art), d3.greatest(zwe, d => d.art), d3.greatest(rows, d => d.prev), d3.least(rows, d => d.prev)];
+  const lab = [...new Set(pri.concat(extremes).filter(Boolean))].sort((a, b) => y(a.art) - y(b.art));
+  let lastY = -Infinity;
+  svg.append("g").selectAll("text").data(lab).join("text").attr("class", "cat-label")
+    .attr("x", d => x(d.prev) + 8).attr("y", d => { let yy = y(d.art); if (yy - lastY < 11) yy = lastY + 11; lastY = yy; return yy; }).attr("dy", "0.35em").text(d => d.name);
+  /* how coverage tracks burden within Zimbabwe */
+  const mx = d3.mean(zwe, d => d.prev), my = d3.mean(zwe, d => d.art);
+  const r = d3.sum(zwe, d => (d.prev - mx) * (d.art - my)) / Math.sqrt(d3.sum(zwe, d => (d.prev - mx) ** 2) * d3.sum(zwe, d => (d.art - my) ** 2));
+  const mwiArt = d3.extent(rows.filter(d => d.iso === "MWI"), d => d.art);
+  $("#quad-count").textContent = `${pri.length === 1 ? "One district" : pri.length + " districts"} sit${pri.length === 1 ? "s" : ""} above its country's prevalence and below its ART coverage: ${pri.map(d => d.name).join(", ") || "none"}.` +
+    ` Across Zimbabwe's districts coverage rises with prevalence (r = ${r.toFixed(2)}); Malawi's districts all sit between ${mwiArt[0].toFixed(0)} and ${mwiArt[1].toFixed(0)}%.`;
+  /* nearest-point hover */
+  const tip = document.createElement("div"); tip.className = "tooltip"; host.appendChild(tip);
+  const delaunay = d3.Delaunay.from(rows, d => x(d.prev), d => y(d.art));
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", ev => {
+      const [px, py] = d3.pointer(ev, svg.node()); const d = rows[delaunay.find(px, py)]; if (!d) return;
+      dots.style("stroke", r => r === d ? "#142027" : null).style("stroke-width", r => r === d ? 2 : null);
+      tip.innerHTML = "";
+      const add = (cls, txt) => { const e = document.createElement("div"); e.className = cls; e.textContent = txt; tip.appendChild(e); };
+      add("tt-name", d.name); add("tt-sub", `${d.adm1} · ${COUNTRY[d.iso].name}${d.priority ? " · above-national burden, below-national coverage" : ""}`);
+      add("tt-val", `Prevalence ${d.prev.toFixed(1)}%`); add("tt-sub", `ART coverage ${d.art.toFixed(1)}% · viral suppression ${d.vls == null ? "—" : d.vls.toFixed(1) + "%"}`);
+      const rct = host.getBoundingClientRect(), sx = rct.width / W;
+      tip.style.left = Math.max(130, Math.min(rct.width - 130, x(d.prev) * sx)) + "px"; tip.style.top = (y(d.art) * sx) + "px"; tip.classList.add("show");
+    }).on("pointerleave", () => { dots.style("stroke", null).style("stroke-width", null); tip.classList.remove("show"); });
+  $("#quad-table").appendChild(tableFor(rows.slice().sort((a, b) => b.prev - a.prev), [
+    { label: "District", get: r => r.name }, { label: "Country", get: r => COUNTRY[r.iso].name },
+    { label: `Prevalence ${yr}`, get: r => r.prev.toFixed(1) + "%" }, { label: "ART coverage", get: r => r.art.toFixed(1) + "%" },
+    { label: "Viral suppression", get: r => r.vls == null ? "—" : r.vls.toFixed(1) + "%" }, { label: "Above-national burden, below-national ART", get: r => r.priority ? "yes" : "" }]));
+});
+
+CHARTS.forEach(f => f());
+(function rebuildOnResize() {
+  let lastW = window.innerWidth, timer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (Math.abs(window.innerWidth - lastW) < 60) return;   // ignore scrollbar / toolbar jitter
+      lastW = window.innerWidth; CHARTS.forEach(f => f());
+    }, 250);
+  });
+})();
+
+/* ------------------------------------------------------------------ text fills */
+(function fills() {
+  /* districts above the UNAIDS epidemic-transition benchmark (IPR >= 3) in the latest year */
+  const i25 = NY - 1;
+  const above = D.adm2.map(r => ({ name: r.name, iso: r.iso, v: derivedValue(r, "ipr", YEARS[i25], "mean") }))
+    .filter(r => r.v != null && r.v >= 3).sort((a, b) => b.v - a.v);
+  if ($("#ipr-count")) $("#ipr-count").textContent = String(above.length);
+  if ($("#ipr-list")) $("#ipr-list").textContent = above.map(r => `${r.name} ${r.v.toFixed(1)}`).join(", ");
+  ["MWI", "ZWE"].forEach(iso => {
+    const el = $(`#ipr-nat-${iso}`); if (!el) return;
+    const v = 100 * NAT.inc[iso][i25][0] / NAT.prev[iso][i25][0]; el.textContent = v.toFixed(1);
+    const m = $(`#mpr-nat-${iso}`); if (m) m.textContent = (NAT.mort[iso][i25][0] / (10 * NAT.prev[iso][i25][0])).toFixed(1);
+    const m03 = $(`#mpr-nat03-${iso}`); if (m03) { const i03 = YEARS.indexOf(2003); m03.textContent = (NAT.mort[iso][i03][0] / (10 * NAT.prev[iso][i03][0])).toFixed(1); }
+  });
+  const os = D.obsSummary;
+  if (os) {
+    const byKind = Object.fromEntries((os.byKind || []).map(k => [k.kind, k]));
+    if ($("#obs-total")) $("#obs-total").textContent = fmtInt(os.rows);
+    if ($("#obs-sources")) $("#obs-sources").textContent = String(os.sources);
+    if ($("#obs-people")) $("#obs-people").textContent = fmtInt(os.sampleN);
+    if ($("#obs-survey-rounds") && byKind.survey) $("#obs-survey-rounds").textContent = String(byKind.survey.sources);
+  }
+  const r = D.runs || {};
+  if ($("#meta-run-ids")) $("#meta-run-ids").textContent =
+    `Runs: prevalence ${r.prevalence || "—"} · ART/VLS ${r.artVls || "—"} · EPP ${r.epp || "—"} (${r.eppRake || ""} raked) · admin boundaries ${r.shapefile || "—"} · bundle generated ${D.generated || ""}.`;
+})();
+
+const loading = $("#loading"); if (loading) loading.classList.add("hidden");
+})().catch(err => {
+  console.error(err);
+  const l = document.getElementById("loading");
+  if (l) l.textContent = "Could not load the story data. Run prep/prep_story.R first. (" + err.message + ")";
+});

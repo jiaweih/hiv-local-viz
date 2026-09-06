@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HIV localized estimates — Malawi &amp; Zimbabwe</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <!-- Drop the official IHME logo at assets/IHME_Logo_white.png to replace the wordmark.
+         The <img> hides itself if the file is absent so the wordmark shows by default. -->
+    <img id="ihme-logo" src="assets/IHME_Logo_white.png" alt="IHME"
+         onerror="this.style.display='none'; document.getElementById('wordmark').style.display='flex';" />
+    <span id="wordmark" class="wordmark">IHME</span>
+    <span class="sep" aria-hidden="true"></span>
+    <div class="titles">
+      <h1 id="app-title">HIV localized estimates</h1>
+      <p id="app-subtitle">Malawi &amp; Zimbabwe · 5 × 5 km</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="compare-toggle" class="btn" aria-pressed="false" title="Compare two layers side by side">
+      Compare
+    </button>
+  </div>
+</header>
+
+<div class="app-body">
+
+  <aside class="sidebar" id="sidebar">
+    <section class="ctl">
+      <label class="ctl-label">Indicator</label>
+      <div id="indicator-list" class="indicator-list" role="radiogroup" aria-label="Indicator"></div>
+    </section>
+
+    <section class="ctl">
+      <label class="ctl-label">Country</label>
+      <div id="country-seg" class="segmented" role="radiogroup" aria-label="Country">
+        <button data-country="both" class="seg-btn active">Both</button>
+        <button data-country="MWI" class="seg-btn">Malawi</button>
+        <button data-country="ZWE" class="seg-btn">Zimbabwe</button>
+      </div>
+    </section>
+
+    <section class="ctl" id="measure-ctl">
+      <label class="ctl-label">Estimate</label>
+      <div id="measure-seg" class="segmented" role="radiogroup" aria-label="Measure"></div>
+    </section>
+
+    <section class="ctl" id="sex-ctl" hidden>
+      <label class="ctl-label">Sex</label>
+      <div id="sex-seg" class="segmented" role="radiogroup" aria-label="Sex"></div>
+    </section>
+
+    <section class="ctl">
+      <label class="ctl-label" for="year-slider">Year · <span id="year-readout">—</span></label>
+      <div class="year-row">
+        <button id="play-btn" class="icon-btn" aria-label="Play through years">▶</button>
+        <input type="range" id="year-slider" min="0" max="0" step="1" value="0" />
+      </div>
+    </section>
+
+    <section class="ctl">
+      <label class="ctl-label" for="opacity-slider">Layer opacity · <span id="opacity-readout">100%</span></label>
+      <input type="range" id="opacity-slider" min="20" max="100" step="5" value="100" />
+    </section>
+
+    <section class="ctl">
+      <label class="ctl-label">Admin overlay</label>
+      <div id="admin-seg" class="segmented" role="radiogroup" aria-label="Admin overlay">
+        <button data-admin="none" class="seg-btn active">None</button>
+        <button data-admin="adm1" class="seg-btn">Admin 1</button>
+        <button data-admin="adm2" class="seg-btn">Admin 2</button>
+      </div>
+      <p class="hint">Click a district for its modelled average.</p>
+    </section>
+
+    <section class="ctl">
+      <label class="ctl-label">Basemap</label>
+      <div id="basemap-seg" class="segmented" role="radiogroup" aria-label="Basemap">
+        <button data-base="light" class="seg-btn active">Light</button>
+        <button data-base="satellite" class="seg-btn">Satellite</button>
+        <button data-base="none" class="seg-btn">None</button>
+      </div>
+    </section>
+
+    <p class="src-note" id="generated-note"></p>
+  </aside>
+
+  <main class="map-area" id="map-area">
+    <div class="map-wrap" id="wrap-A">
+      <div id="map-A" class="map"></div>
+      <div class="readout" id="readout-A"><span class="ro-label">—</span></div>
+    </div>
+    <div class="map-wrap" id="wrap-B" hidden>
+      <div class="compare-controls" id="compare-controls-B"></div>
+      <div id="map-B" class="map"></div>
+      <div class="readout" id="readout-B"><span class="ro-label">—</span></div>
+    </div>
+  </main>
+
+</div>
+
+<div id="loading" class="loading">Loading estimates…</div>
+
+<!-- Canonical CDN includes (the documented forms for these libs). proj4 lets
+     georaster reproject any projected COGs; our 4326 data also works without it. -->
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/proj4@2.11.0/dist/proj4.js"></script>
+<script src="https://unpkg.com/georaster"></script>
+<script src="https://unpkg.com/georaster-layer-for-leaflet/dist/georaster-layer-for-leaflet.min.js"></script>
+<script src="https://unpkg.com/geoblaze"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

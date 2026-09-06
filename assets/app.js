@@ -12,7 +12,11 @@ const PALETTES = {
   teal:    ["#EFFBFB","#86F3F3","#32CA81","#1E7B53","#064654"],
   oranges: ["#FFF8F0","#FFE3C2","#FFB86B","#F98D2F","#E06000","#9C3F00","#5A2400"],
   purples: ["#F9F5FF","#E6D9FA","#C7A8F0","#A06CD5","#7A3FB0","#4E1F7A","#2A0F45"],
-  gray:    ["#F5F5F5","#D6D6D6","#9EA0A1","#767878","#4A4B4B","#142027"]
+  gray:    ["#F5F5F5","#D6D6D6","#9EA0A1","#767878","#4A4B4B","#142027"],
+  /* diverging (neutral grey at the centre stop; used with manifest `mid`) */
+  probDiv:      ["#064654","#0F7C95","#86F3F3","#E9E9E7","#E6A8D7","#A06CD5","#4E1F7A"],   // low prob teal -> high prob purple
+  changeDiv:    ["#064654","#17B9CF","#86F3F3","#E9E9E7","#FF8B66","#E4281B","#A00A00"],   // fell teal -> rose red
+  reductionDiv: ["#A00A00","#E4281B","#FF8B66","#E9E9E7","#86F3F3","#17B9CF","#064654"]    // worsened red -> reduced teal
 };
 
 const BASEMAPS = {
@@ -32,9 +36,13 @@ function rampColor(stops,t){
   const a=hexToRgb(stops[seg]), b=hexToRgb(stops[seg+1]);
   return `rgb(${Math.round(a[0]+(b[0]-a[0])*ft)},${Math.round(a[1]+(b[1]-a[1])*ft)},${Math.round(a[2]+(b[2]-a[2])*ft)})`;
 }
-function colorFor(v,stops,range){
+function colorFor(v,stops,range,mid){
   if(v==null||isNaN(v)) return null;
-  let t=(v-range[0])/(range[1]-range[0]); t=Math.max(0,Math.min(1,t));
+  let t;
+  if(mid!=null){   // diverging: each arm maps onto half of the ramp, so `mid` always lands on the centre stop
+    t = v<mid ? 0.5*Math.max(0,(v-range[0])/(mid-range[0])) : 0.5+0.5*Math.min(1,(v-mid)/(range[1]-mid));
+  } else t=(v-range[0])/(range[1]-range[0]);
+  t=Math.max(0,Math.min(1,t));
   return rampColor(stops,t);
 }
 function fmtVal(v,ind){
@@ -116,11 +124,14 @@ function MapView(mapId, readoutId){
     const stops=PALETTES[ind.palette]||PALETTES.gray, r=ind.valueRange;
     const grad=`linear-gradient(to right, ${stops.join(",")})`;
     const ml=(MANIFEST.measureLabels&&MANIFEST.measureLabels[sel.measure])||sel.measure;
+    const scale = ind.mid!=null
+      ? `<div class="lg-scale"><span>${fmtVal(r[0],ind)}</span><span>${fmtVal(ind.mid,ind)}</span><span>${fmtVal(r[1],ind)}${ind.group==="probability"?"":"+"}</span></div>`
+      : `<div class="lg-scale"><span>${fmtVal(r[0],ind)}</span><span>${fmtVal(r[1],ind)}</span></div>`;
     legend._d.innerHTML =
       `<div class="lg-title">${ind.label}</div>`+
-      `<div class="lg-bar" style="background:${grad}"></div>`+
-      `<div class="lg-scale"><span>${fmtVal(r[0],ind)}</span><span>${fmtVal(r[1],ind)}</span></div>`+
+      `<div class="lg-bar" style="background:${grad}"></div>`+scale+
       `<div class="lg-scale" style="margin-top:4px"><span>${ml} · ${sel.year}</span></div>`+
+      (ind.note?`<div class="lg-scale" style="margin-top:2px"><span>${ind.note}</span></div>`:"")+
       (ind.source?`<div class="lg-scale" style="margin-top:2px"><span>${ind.source}</span></div>`:"");
   }
 
@@ -191,7 +202,7 @@ function MapView(mapId, readoutId){
       filter:f=>!codeSet||codeSet.has(String(f.properties[codeProp])),
       style:f=>{
         const v=adminVal(values,lvl,sel.year,sx,f.properties[codeProp],sel.measure);
-        const col=colorFor(v,stops,ind.valueRange);
+        const col=colorFor(v,stops,ind.valueRange,ind.mid);
         return {color:"#ffffff",weight:0.8,opacity:0.9,fillColor:col||"#d8d8d8",
                 fillOpacity:col?(sel.opacity==null?0.9:sel.opacity):0.15};
       },
@@ -340,8 +351,9 @@ function applyCountry(code){
 function $(id){ return document.getElementById(id); }
 
 function indicatorGroups(){
-  const order=["outcome","cascade","covariate"];
-  const labels={outcome:"HIV outcomes",cascade:"Treatment cascade",covariate:"Covariates"};
+  const order=["outcome","cascade","probability","derived","covariate"];
+  const labels={outcome:"HIV outcomes",cascade:"Treatment cascade",probability:"Probability (share of posterior draws)",
+                derived:"Derived measures",covariate:"Covariates"};
   const groups={};
   MANIFEST.indicators.forEach(i=>{ (groups[i.group]=groups[i.group]||[]).push(i); });
   return order.filter(g=>groups[g]).map(g=>({key:g,label:labels[g]||g,items:groups[g]}));

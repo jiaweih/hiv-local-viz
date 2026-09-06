@@ -48,19 +48,22 @@ const LAYERS = {
           rangeNote: "Scale fixed for 2025; darker than 1.0 is shown at the top colour" },
   obs:  { kind: "obs", label: "Observations behind the prevalence model" },
   /* derived district layers, computed in the browser from the series above */
-  prevchange: { kind: "derived", diverging: true, decimals: 1, unit: " pts", range: [-32, 4], mid: 0,
+  prevchange: { kind: "derived", diverging: true, decimals: 1, unit: " pts", range: [-20, 2], mid: 0,
                 label: "Change in HIV prevalence, 2000 → 2025 (percentage points)",
                 negStops: ["#E9E9E7", "#86F3F3", "#17B9CF", "#0F7C95", "#064654"],
                 posStops: ["#E9E9E7", "#FF8B66", "#E4281B", "#A00A00"],
                 note: "Teal = fell · red = rose · grey = no change" },
-  ipr:  { kind: "derived", diverging: true, decimals: 1, unit: "", range: [1, 5], mid: 3,
+  /* EPP-only ratios (prep_prob_layers.R): incidence or mortality over EPP prevalence,
+     draw-wise with 95% UI, so numerator and denominator share one model and one
+     GBD 2023 anchor. `pipr` (P(IPR < 3), % of draws) rides along for the tooltip. */
+  ipr:  { id: "ipr", kind: "admin", diverging: true, decimals: 1, unit: "", range: [1, 5], mid: 3,
           label: "New infections per 100 people living with HIV",
           negStops: ["#E9E9E7", "#86F3F3", "#17B9CF", "#0F7C95", "#064654"],
-          posStops: ["#E9E9E7", "#FFB86B", "#E06000", "#9C3F00"],
+          posStops: ["#E9E9E7", "#FFB86B", "#E06000", "#9C3F00"], rangeNote: "open-ended",
           note: "UNAIDS epidemic-transition benchmark: below 3 (teal) · above 3 (orange)" },
-  mpr:  { kind: "derived", palette: "purples", decimals: 1, unit: "", range: [0, 3],
+  mpr:  { id: "mpr", kind: "admin", palette: "purples", decimals: 1, unit: "", range: [0, 3], rangeNote: "open-ended",
           label: "HIV deaths per 100 people living with HIV",
-          note: "Mortality rate ÷ prevalence: a survival lens, from central estimates" }
+          note: "Mortality rate ÷ prevalence, EPP draws: a survival lens" }
 };
 const MEASURE_IDX = { mean: 0, lower: 1, upper: 2 };
 const MEASURE_LABEL = { mean: "central estimate", lower: "lower bound of 95% UI", upper: "upper bound of 95% UI" };
@@ -196,8 +199,6 @@ function derivedValue(rec, layer, year, measure) {
   const p = districtValue(rec, "prev", year, "mean");
   if (p == null || p <= 0) return null;
   if (layer === "prevchange") { const p0 = districtValue(rec, "prev", Y0, "mean"); return p0 == null ? null : p - p0; }
-  if (layer === "ipr") { const i = districtValue(rec, "inc", year, measure); return i == null ? null : 100 * i / p; }
-  if (layer === "mpr") { const m = districtValue(rec, "mort", year, measure); return m == null ? null : m / (10 * p); }
   return null;
 }
 function valueOf(rec, layer, year, measure) {
@@ -484,8 +485,6 @@ class StoryMap {
       line("tt-val", v == null ? "no estimate" : fmtVal(v, st.layer) + (st.layer === "prevchange" ? " points" : " per 100 PLHIV"));
       const pv = districtTriple(rec, "prev", yr), p0 = districtTriple(rec, "prev", Y0);
       if (st.layer === "prevchange" && pv && p0) line("tt-sub", `${fmtVal(p0[0], "prev")} in ${Y0} → ${fmtVal(pv[0], "prev")} in ${yr}`);
-      if (st.layer === "ipr") { const it = districtTriple(rec, "inc", yr); if (it && pv) line("tt-sub", `${fmtVal(it[0], "inc")} new infections per 100 adults · prevalence ${fmtVal(pv[0], "prev")}`); }
-      if (st.layer === "mpr") { const mt = districtTriple(rec, "mort", yr); if (mt && pv) line("tt-sub", `${fmtVal(mt[0], "mort")} deaths per 100,000 adults · prevalence ${fmtVal(pv[0], "prev")}`); }
       line("tt-sub", `${L.label} · ${yr}`);
       this.showTip(ev); return;
     }
@@ -498,6 +497,12 @@ class StoryMap {
       }
       const v = line("tt-val", fmtVal(tri[MEASURE_IDX[st.measure] || 0], st.layer));
       if (tri.length > 2) line("tt-sub", `95% UI ${fmtVal(tri[1], st.layer)} – ${fmtVal(tri[2], st.layer)}`);
+      if (st.layer === "ipr") {
+        const it = districtTriple(rec, "inc", yr), pp = districtTriple(rec, "pipr", yr);
+        if (it) line("tt-sub", `${fmtVal(it[0], "inc")} new infections per 100 adults`);
+        if (pp && typeof pp[0] === "number") line("tt-sub", `${Math.round(100 - pp[0])}% of draws above the benchmark of 3`);
+      }
+      if (st.layer === "mpr") { const mt = districtTriple(rec, "mort", yr); if (mt) line("tt-sub", `${fmtVal(mt[0], "mort")} deaths per 100,000 adults`); }
       if (st.layer === "prev") {
         const p00 = districtTriple(rec, "prev", Y0);
         if (p00 && yr !== Y0) line("tt-sub", `${Y0}: ${fmtVal(p00[0], "prev")}`);
@@ -589,7 +594,7 @@ const NAT = { prev: { MWI: nat("prev", "MWI"), ZWE: nat("prev", "ZWE") },
   const W = Math.max(320, host.clientWidth), H = Math.min(420, Math.max(300, W * 0.5));
   const m = { t: 24, r: 96, b: 36, l: 44 };
   const x = d3.scaleLinear().domain([Y0, YEARS[NY - 1]]).range([m.l, W - m.r]);
-  const y = d3.scaleLinear().domain([0, 35]).range([H - m.b, m.t]);
+  const y = d3.scaleLinear().domain([0, 30]).range([H - m.b, m.t]);
   const svg = d3.select(host).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("width", "100%");
   svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(7)).join("line")
     .attr("x1", m.l).attr("x2", W - m.r).attr("y1", d => y(d)).attr("y2", d => y(d));
@@ -974,17 +979,32 @@ CHARTS.forEach(f => f());
 
 /* ------------------------------------------------------------------ text fills */
 (function fills() {
-  /* districts above the UNAIDS epidemic-transition benchmark (IPR >= 3) in the latest year */
+  /* districts against the UNAIDS epidemic-transition benchmark (IPR >= 3) in the latest
+     year, from the EPP draws: central estimate, and how many draws sit above 3 */
   const i25 = NY - 1;
-  const above = D.adm2.map(r => ({ name: r.name, iso: r.iso, v: derivedValue(r, "ipr", YEARS[i25], "mean") }))
-    .filter(r => r.v != null && r.v >= 3).sort((a, b) => b.v - a.v);
-  if ($("#ipr-count")) $("#ipr-count").textContent = String(above.length);
-  if ($("#ipr-list")) $("#ipr-list").textContent = above.map(r => `${r.name} ${r.v.toFixed(1)}`).join(", ");
+  const num = x => (typeof x === "number" && isFinite(x)) ? x : null;
+  const rows = D.adm2.map(r => {
+    const t = Array.isArray(r.ipr && r.ipr[i25]) ? r.ipr[i25] : null;
+    const p = num(r.pipr && r.pipr[i25]);
+    return t ? { name: r.name, iso: r.iso, v: t[0], lo: t[1], hi: t[2], pAbove: p == null ? null : 100 - p } : null;
+  }).filter(Boolean);
+  const fmtRow = r => `${r.name} ${r.v.toFixed(1)}`;
+  const above    = rows.filter(r => r.v >= 3).sort((a, b) => b.v - a.v);
+  const robust   = rows.filter(r => r.pAbove != null && r.pAbove >= 80).sort((a, b) => b.pAbove - a.pAbove);
+  const possible = rows.filter(r => r.pAbove != null && r.pAbove >= 50 && r.pAbove < 80).sort((a, b) => b.pAbove - a.pAbove);
+  const put = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };
+  put("#ipr-count", String(above.length)); put("#ipr-list", above.map(fmtRow).join(", "));
+  put("#ipr-robust-count", String(robust.length)); put("#ipr-robust-list", robust.map(r => `${r.name} (${Math.round(r.pAbove)}%)`).join(", "));
+  put("#ipr-possible-count", String(possible.length)); put("#ipr-possible-list", possible.map(r => `${r.name} (${Math.round(r.pAbove)}%)`).join(", "));
   ["MWI", "ZWE"].forEach(iso => {
-    const el = $(`#ipr-nat-${iso}`); if (!el) return;
-    const v = 100 * NAT.inc[iso][i25][0] / NAT.prev[iso][i25][0]; el.textContent = v.toFixed(1);
-    const m = $(`#mpr-nat-${iso}`); if (m) m.textContent = (NAT.mort[iso][i25][0] / (10 * NAT.prev[iso][i25][0])).toFixed(1);
-    const m03 = $(`#mpr-nat03-${iso}`); if (m03) { const i03 = YEARS.indexOf(2003); m03.textContent = (NAT.mort[iso][i03][0] / (10 * NAT.prev[iso][i03][0])).toFixed(1); }
+    const nat = D.national, t = nat.ipr && nat.ipr[iso] && Array.isArray(nat.ipr[iso][i25]) ? nat.ipr[iso][i25] : null;
+    if (t) { put(`#ipr-nat-${iso}`, t[0].toFixed(1)); put(`#ipr-nat-ui-${iso}`, `${t[1].toFixed(1)}–${t[2].toFixed(1)}`); }
+    const p = nat.pipr && nat.pipr[iso] ? num(nat.pipr[iso][i25]) : null;
+    if (p != null) put(`#ipr-p-${iso}`, String(Math.round(p)));
+    const mp = nat.mpr && nat.mpr[iso] ? nat.mpr[iso] : null;
+    if (mp && Array.isArray(mp[i25])) put(`#mpr-nat-${iso}`, mp[i25][0].toFixed(1));
+    const i03 = YEARS.indexOf(2003);
+    if (mp && i03 >= 0 && Array.isArray(mp[i03])) put(`#mpr-nat03-${iso}`, mp[i03][0].toFixed(1));
   });
   const os = D.obsSummary;
   if (os) {

@@ -19,6 +19,7 @@
     <!-- Drop the official IHME logo at assets/IHME_Logo_white.png to replace the wordmark.
          The <img> hides itself if the file is absent so the wordmark shows by default. -->
     <img id="ihme-logo" src="assets/IHME_Logo_white.png" alt="IHME"
+         onload="document.getElementById('wordmark').style.display='none';"
          onerror="this.style.display='none'; document.getElementById('wordmark').style.display='flex';" />
     <span id="wordmark" class="wordmark">IHME</span>
     <span class="sep" aria-hidden="true"></span>

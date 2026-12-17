@@ -1,7 +1,7 @@
 {
   "project": "HIV localized estimates — Malawi & Zimbabwe",
   "subtitle": "Modelled 5 × 5 km estimates",
-  "generated": "2026-09-06",
+  "generated": "2026-12-12",
   "crs": "EPSG:4326",
   "countries": [
     {
@@ -65,8 +65,8 @@
   },
   "raking": {
     "indicator": "hiv_prev",
-    "method": "raked to GBD 2023 national prevalence (post-hoc linear scalar per country-year; see rake/hiv_prev_raking.csv)",
-    "target": "GBD 2023 (release 16) HIV prevalence, adults 15-49, national",
+    "method": "raked to GBD 2025 national prevalence (post-hoc linear scalar per country-year; see rake/hiv_prev_raking.csv)",
+    "target": "GBD 2025 HIV prevalence, adults 15-49, national",
     "table": "rake/hiv_prev_raking.csv"
   },
   "indicators": [
@@ -83,7 +83,6 @@
         "upper"
       ],
       "hasUncertainty": true,
-      "sexes": {},
       "years": [
         2000,
         2001,
@@ -113,13 +112,13 @@
         2025
       ],
       "valueRange": [
-        2,
-        32
+        1,
+        30
       ],
       "fileTemplate": "cog/hiv_prev_{measure}_{year}.tif",
       "adminValues": "admin/hiv_prev_admin_values.json",
-      "raking": "raked to GBD 2023 national prevalence (post-hoc linear scalar per country-year; see rake/hiv_prev_raking.csv)",
-      "note": "National totals raked to GBD 2023"
+      "raking": "raked to GBD 2025 national prevalence (post-hoc linear scalar per country-year; see rake/hiv_prev_raking.csv)",
+      "note": "National totals raked to GBD 2025"
     },
     {
       "id": "art_cov",
@@ -134,7 +133,6 @@
         "upper"
       ],
       "hasUncertainty": true,
-      "sexes": {},
       "years": [
         2000,
         2001,
@@ -164,17 +162,17 @@
         2025
       ],
       "valueRange": [
-        38,
-        95
+        0,
+        100
       ],
       "fileTemplate": "cog/art_cov_{measure}_{year}.tif",
       "adminValues": "admin/art_cov_admin_values.json",
-      "raking": {},
-      "note": {}
+      "note": "After the last surveys (2020-21) the treatment data are programme totals by province (by region in Malawi) over the modelled number of people living with HIV; Malawi's sub-national pattern from 2022 is the least certain",
+      "source": "5 km surface: MBG model, not raked · area values: cascade product, weighted by people living with HIV"
     },
     {
       "id": "vls",
-      "label": "Viral load suppression",
+      "label": "Viral suppression among people on ART",
       "group": "cascade",
       "unit": "%",
       "palette": "blues",
@@ -185,23 +183,7 @@
         "upper"
       ],
       "hasUncertainty": true,
-      "sexes": {},
       "years": [
-        2000,
-        2001,
-        2002,
-        2003,
-        2004,
-        2005,
-        2006,
-        2007,
-        2008,
-        2009,
-        2010,
-        2011,
-        2012,
-        2013,
-        2014,
         2015,
         2016,
         2017,
@@ -215,13 +197,13 @@
         2025
       ],
       "valueRange": [
-        53,
-        95
+        78,
+        99
       ],
       "fileTemplate": "cog/vls_{measure}_{year}.tif",
       "adminValues": "admin/vls_admin_values.json",
-      "raking": {},
-      "note": {}
+      "note": "Not estimated before the first survey (2015)",
+      "source": "5 km surface: MBG model, not raked · area values: cascade product, weighted by people on treatment"
     },
     {
       "id": "cov_circ",
@@ -236,7 +218,6 @@
         "upper"
       ],
       "hasUncertainty": true,
-      "sexes": {},
       "years": [
         2000,
         2001,
@@ -270,9 +251,7 @@
         95
       ],
       "fileTemplate": "cog/cov_circ_{measure}_{year}.tif",
-      "adminValues": "admin/cov_circ_admin_values.json",
-      "raking": {},
-      "note": {}
+      "adminValues": "admin/cov_circ_admin_values.json"
     },
     {
       "id": "cov_sti",
@@ -287,7 +266,6 @@
         "upper"
       ],
       "hasUncertainty": true,
-      "sexes": {},
       "years": [
         2000,
         2001,
@@ -321,9 +299,7 @@
         29
       ],
       "fileTemplate": "cog/cov_sti_{measure}_{year}.tif",
-      "adminValues": "admin/cov_sti_admin_values.json",
-      "raking": {},
-      "note": {}
+      "adminValues": "admin/cov_sti_admin_values.json"
     },
     {
       "id": "cov_condom",
@@ -338,7 +314,6 @@
         "upper"
       ],
       "hasUncertainty": true,
-      "sexes": {},
       "years": [
         2000,
         2001,
@@ -372,9 +347,7 @@
         49
       ],
       "fileTemplate": "cog/cov_condom_{measure}_{year}.tif",
-      "adminValues": "admin/cov_condom_admin_values.json",
-      "raking": {},
-      "note": {}
+      "adminValues": "admin/cov_condom_admin_values.json"
     },
     {
       "id": "cov_union",
@@ -389,7 +362,6 @@
         "upper"
       ],
       "hasUncertainty": true,
-      "sexes": {},
       "years": [
         2000,
         2001,
@@ -423,9 +395,7 @@
         81
       ],
       "fileTemplate": "cog/cov_union_{measure}_{year}.tif",
-      "adminValues": "admin/cov_union_admin_values.json",
-      "raking": {},
-      "note": {}
+      "adminValues": "admin/cov_union_admin_values.json"
     },
     {
       "id": "cov_partaway",
@@ -440,7 +410,6 @@
         "upper"
       ],
       "hasUncertainty": true,
-      "sexes": {},
       "years": [
         2000,
         2001,
@@ -474,9 +443,7 @@
         73
       ],
       "fileTemplate": "cog/cov_partaway_{measure}_{year}.tif",
-      "adminValues": "admin/cov_partaway_admin_values.json",
-      "raking": {},
-      "note": {}
+      "adminValues": "admin/cov_partaway_admin_values.json"
     },
     {
       "id": "cov_sex",
@@ -491,7 +458,6 @@
         "upper"
       ],
       "hasUncertainty": true,
-      "sexes": {},
       "years": [
         2000,
         2001,
@@ -525,9 +491,7 @@
         88
       ],
       "fileTemplate": "cog/cov_sex_{measure}_{year}.tif",
-      "adminValues": "admin/cov_sex_admin_values.json",
-      "raking": {},
-      "note": {}
+      "adminValues": "admin/cov_sex_admin_values.json"
     },
     {
       "id": "hiv_inc",
@@ -577,7 +541,7 @@
       "adminValues": "admin/hiv_inc_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "EPP district model · raked to GBD 2023 · adults 15–49",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -720,12 +684,12 @@
       ],
       "valueRange": [
         0,
-        2050
+        1650
       ],
       "adminValues": "admin/hiv_mort_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "EPP district model · raked to GBD 2023 · adults 15–49",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -968,7 +932,6 @@
           "9009256"
         ]
       },
-      "baselineYear": {},
       "mid": 50,
       "note": "Share of posterior draws in which the area's prevalence exceeds the national value in the same draw"
     },
@@ -1115,7 +1078,6 @@
           "9009256"
         ]
       },
-      "baselineYear": {},
       "mid": 50
     },
     {
@@ -1261,7 +1223,6 @@
           "9009256"
         ]
       },
-      "baselineYear": {},
       "mid": 50
     },
     {
@@ -1407,7 +1368,6 @@
           "9009256"
         ]
       },
-      "baselineYear": {},
       "mid": 50,
       "note": "Quintile cut-offs re-derived within every draw, within country"
     },
@@ -1554,7 +1514,6 @@
           "9009256"
         ]
       },
-      "baselineYear": {},
       "mid": 50
     },
     {
@@ -1601,7 +1560,7 @@
       "adminValues": "admin/p_art_target_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "MBG 5 × 5 km posterior draws, raked · adults 15–49",
+      "source": "Cascade product: treatment and suppression models, 1,000 draws, not raked · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -1700,13 +1659,12 @@
           "9009256"
         ]
       },
-      "baselineYear": {},
       "mid": 50,
       "note": "UNAIDS 95-95-95 cumulative ART target among people living with HIV"
     },
     {
       "id": "p_vls_target",
-      "label": "P(viral suppression ≥ 85.74%)",
+      "label": "P(suppression among people on ART ≥ 95%)",
       "group": "probability",
       "unit": "%",
       "palette": "probDiv",
@@ -1714,21 +1672,6 @@
       "measures": "mean",
       "hasUncertainty": false,
       "years": [
-        2000,
-        2001,
-        2002,
-        2003,
-        2004,
-        2005,
-        2006,
-        2007,
-        2008,
-        2009,
-        2010,
-        2011,
-        2012,
-        2013,
-        2014,
         2015,
         2016,
         2017,
@@ -1748,7 +1691,7 @@
       "adminValues": "admin/p_vls_target_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "MBG 5 × 5 km posterior draws, raked · adults 15–49",
+      "source": "Cascade product: treatment and suppression models, 1,000 draws, not raked · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -1847,9 +1790,8 @@
           "9009256"
         ]
       },
-      "baselineYear": {},
       "mid": 50,
-      "note": "UNAIDS 95-95-95 cumulative suppression target among people living with HIV"
+      "note": "UNAIDS third 95: virally suppressed among people on treatment · not estimated before the first survey"
     },
     {
       "id": "p_inc_gt_nat",
@@ -1895,7 +1837,7 @@
       "adminValues": "admin/p_inc_gt_nat_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "EPP district model · raked to GBD 2023 · adults 15–49",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -1994,7 +1936,6 @@
           "9009256"
         ]
       },
-      "baselineYear": {},
       "mid": 50
     },
     {
@@ -2041,7 +1982,7 @@
       "adminValues": "admin/p_mort_gt_nat_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "EPP district model · raked to GBD 2023 · adults 15–49",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -2140,7 +2081,6 @@
           "9009256"
         ]
       },
-      "baselineYear": {},
       "mid": 50
     },
     {
@@ -2187,7 +2127,7 @@
       "adminValues": "admin/p_inc_reduc75_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "EPP district model · raked to GBD 2023 · adults 15–49",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -2290,8 +2230,8 @@
       "mid": 50
     },
     {
-      "id": "p_ipr_lt3",
-      "label": "P(epidemic transition: IPR < 3)",
+      "id": "p_inc_reduc75_2010",
+      "label": "P(incidence down ≥ 75% since 2010, UN target baseline)",
       "group": "probability",
       "unit": "%",
       "palette": "probDiv",
@@ -2330,10 +2270,10 @@
         0,
         100
       ],
-      "adminValues": "admin/p_ipr_lt3_admin_values.json",
+      "adminValues": "admin/p_inc_reduc75_2010_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "EPP district model · raked to GBD 2023 · adults 15–49",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -2432,7 +2372,299 @@
           "9009256"
         ]
       },
-      "baselineYear": {},
+      "baselineYear": 2010,
+      "mid": 50,
+      "note": "UNAIDS targets are measured from 2010: 75% fewer new infections by 2025, 90% by 2030"
+    },
+    {
+      "id": "p_inc_lt1",
+      "label": "P(incidence below 1 per 1,000)",
+      "group": "probability",
+      "unit": "%",
+      "palette": "probDiv",
+      "decimals": 0,
+      "measures": "mean",
+      "hasUncertainty": false,
+      "years": [
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "valueRange": [
+        0,
+        100
+      ],
+      "adminValues": "admin/p_inc_lt1_admin_values.json",
+      "type": "admin",
+      "adminLevel": "adm2",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
+      "countryCodes": {
+        "MWI": [
+          "10003157",
+          "1001157",
+          "1002157",
+          "1003157",
+          "11003157",
+          "12003157",
+          "13003157",
+          "2001157",
+          "2002157",
+          "2003157",
+          "3001157",
+          "3002157",
+          "3003157",
+          "4001157",
+          "4002157",
+          "4003157",
+          "5001157",
+          "5002157",
+          "5003157",
+          "6001157",
+          "6002157",
+          "6003157",
+          "7002157",
+          "7003157",
+          "8002157",
+          "8003157",
+          "9002157",
+          "9003157"
+        ],
+        "ZWE": [
+          "1001256",
+          "1003256",
+          "1004256",
+          "1005256",
+          "1006256",
+          "1007256",
+          "1008256",
+          "1009256",
+          "1010256",
+          "2002256",
+          "2003256",
+          "2004256",
+          "2005256",
+          "2006256",
+          "2007256",
+          "2008256",
+          "2010256",
+          "3002256",
+          "3003256",
+          "3005256",
+          "3007256",
+          "3008256",
+          "3009256",
+          "3010256",
+          "4002256",
+          "4003256",
+          "4004256",
+          "4005256",
+          "4006256",
+          "4007256",
+          "4008256",
+          "4009256",
+          "4010256",
+          "5003256",
+          "5004256",
+          "5005256",
+          "5006256",
+          "5007256",
+          "5008256",
+          "5010256",
+          "6003256",
+          "6004256",
+          "6005256",
+          "6006256",
+          "6007256",
+          "6008256",
+          "6009256",
+          "6010256",
+          "7003256",
+          "7004256",
+          "7005256",
+          "7006256",
+          "7007256",
+          "7008256",
+          "7009256",
+          "7010256",
+          "8004256",
+          "8005256",
+          "8006256",
+          "8009256",
+          "8010256",
+          "9004256",
+          "9005256",
+          "9009256"
+        ]
+      },
+      "mid": 50,
+      "note": "Galvani et al. epidemic-control threshold: fewer than 1 new infection per 1,000 adults per year"
+    },
+    {
+      "id": "p_ipr_lt3",
+      "label": "P(epidemic transition: IPR < 3)",
+      "group": "probability",
+      "unit": "%",
+      "palette": "probDiv",
+      "decimals": 0,
+      "measures": "mean",
+      "hasUncertainty": false,
+      "years": [
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "valueRange": [
+        0,
+        100
+      ],
+      "adminValues": "admin/p_ipr_lt3_admin_values.json",
+      "type": "admin",
+      "adminLevel": "adm2",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
+      "countryCodes": {
+        "MWI": [
+          "10003157",
+          "1001157",
+          "1002157",
+          "1003157",
+          "11003157",
+          "12003157",
+          "13003157",
+          "2001157",
+          "2002157",
+          "2003157",
+          "3001157",
+          "3002157",
+          "3003157",
+          "4001157",
+          "4002157",
+          "4003157",
+          "5001157",
+          "5002157",
+          "5003157",
+          "6001157",
+          "6002157",
+          "6003157",
+          "7002157",
+          "7003157",
+          "8002157",
+          "8003157",
+          "9002157",
+          "9003157"
+        ],
+        "ZWE": [
+          "1001256",
+          "1003256",
+          "1004256",
+          "1005256",
+          "1006256",
+          "1007256",
+          "1008256",
+          "1009256",
+          "1010256",
+          "2002256",
+          "2003256",
+          "2004256",
+          "2005256",
+          "2006256",
+          "2007256",
+          "2008256",
+          "2010256",
+          "3002256",
+          "3003256",
+          "3005256",
+          "3007256",
+          "3008256",
+          "3009256",
+          "3010256",
+          "4002256",
+          "4003256",
+          "4004256",
+          "4005256",
+          "4006256",
+          "4007256",
+          "4008256",
+          "4009256",
+          "4010256",
+          "5003256",
+          "5004256",
+          "5005256",
+          "5006256",
+          "5007256",
+          "5008256",
+          "5010256",
+          "6003256",
+          "6004256",
+          "6005256",
+          "6006256",
+          "6007256",
+          "6008256",
+          "6009256",
+          "6010256",
+          "7003256",
+          "7004256",
+          "7005256",
+          "7006256",
+          "7007256",
+          "7008256",
+          "7009256",
+          "7010256",
+          "8004256",
+          "8005256",
+          "8006256",
+          "8009256",
+          "8010256",
+          "9004256",
+          "9005256",
+          "9009256"
+        ]
+      },
       "mid": 50,
       "note": "Fewer than 3 new infections per year per 100 people living with HIV"
     },
@@ -2587,6 +2819,157 @@
       "mid": 0
     },
     {
+      "id": "prev_change_2010",
+      "label": "Prevalence change since 2010 (UN target baseline)",
+      "group": "derived",
+      "unit": "pts",
+      "palette": "changeDiv",
+      "decimals": 1,
+      "measures": [
+        "mean",
+        "lower",
+        "upper"
+      ],
+      "hasUncertainty": true,
+      "years": [
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "valueRange": [
+        -32,
+        8
+      ],
+      "adminValues": "admin/prev_change_2010_admin_values.json",
+      "type": "admin",
+      "adminLevel": "adm2",
+      "source": "MBG 5 × 5 km posterior draws, raked · adults 15–49",
+      "countryCodes": {
+        "MWI": [
+          "10003157",
+          "1001157",
+          "1002157",
+          "1003157",
+          "11003157",
+          "12003157",
+          "13003157",
+          "2001157",
+          "2002157",
+          "2003157",
+          "3001157",
+          "3002157",
+          "3003157",
+          "4001157",
+          "4002157",
+          "4003157",
+          "5001157",
+          "5002157",
+          "5003157",
+          "6001157",
+          "6002157",
+          "6003157",
+          "7002157",
+          "7003157",
+          "8002157",
+          "8003157",
+          "9002157",
+          "9003157"
+        ],
+        "ZWE": [
+          "1001256",
+          "1003256",
+          "1004256",
+          "1005256",
+          "1006256",
+          "1007256",
+          "1008256",
+          "1009256",
+          "1010256",
+          "2002256",
+          "2003256",
+          "2004256",
+          "2005256",
+          "2006256",
+          "2007256",
+          "2008256",
+          "2010256",
+          "3002256",
+          "3003256",
+          "3005256",
+          "3007256",
+          "3008256",
+          "3009256",
+          "3010256",
+          "4002256",
+          "4003256",
+          "4004256",
+          "4005256",
+          "4006256",
+          "4007256",
+          "4008256",
+          "4009256",
+          "4010256",
+          "5003256",
+          "5004256",
+          "5005256",
+          "5006256",
+          "5007256",
+          "5008256",
+          "5010256",
+          "6003256",
+          "6004256",
+          "6005256",
+          "6006256",
+          "6007256",
+          "6008256",
+          "6009256",
+          "6010256",
+          "7003256",
+          "7004256",
+          "7005256",
+          "7006256",
+          "7007256",
+          "7008256",
+          "7009256",
+          "7010256",
+          "8004256",
+          "8005256",
+          "8006256",
+          "8009256",
+          "8010256",
+          "9004256",
+          "9005256",
+          "9009256"
+        ]
+      },
+      "baselineYear": 2010,
+      "mid": 0,
+      "note": "UNAIDS targets are measured from 2010: 75% fewer new infections by 2025, 90% by 2030"
+    },
+    {
       "id": "prev_ui_width",
       "label": "Prevalence 95% UI width",
       "group": "derived",
@@ -2625,7 +3008,7 @@
       ],
       "valueRange": [
         0,
-        15
+        9
       ],
       "adminValues": "admin/prev_ui_width_admin_values.json",
       "type": "admin",
@@ -2728,8 +3111,7 @@
           "9005256",
           "9009256"
         ]
-      },
-      "baselineYear": {}
+      }
     },
     {
       "id": "inc_reduction",
@@ -2779,7 +3161,7 @@
       "adminValues": "admin/inc_reduction_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "EPP district model · raked to GBD 2023 · adults 15–49",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -2880,6 +3262,157 @@
       },
       "baselineYear": 2000,
       "mid": 0
+    },
+    {
+      "id": "inc_reduction_2010",
+      "label": "Incidence reduction since 2010 (UN target baseline)",
+      "group": "derived",
+      "unit": "%",
+      "palette": "reductionDiv",
+      "decimals": 1,
+      "measures": [
+        "mean",
+        "lower",
+        "upper"
+      ],
+      "hasUncertainty": true,
+      "years": [
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "valueRange": [
+        -50,
+        100
+      ],
+      "adminValues": "admin/inc_reduction_2010_admin_values.json",
+      "type": "admin",
+      "adminLevel": "adm2",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
+      "countryCodes": {
+        "MWI": [
+          "10003157",
+          "1001157",
+          "1002157",
+          "1003157",
+          "11003157",
+          "12003157",
+          "13003157",
+          "2001157",
+          "2002157",
+          "2003157",
+          "3001157",
+          "3002157",
+          "3003157",
+          "4001157",
+          "4002157",
+          "4003157",
+          "5001157",
+          "5002157",
+          "5003157",
+          "6001157",
+          "6002157",
+          "6003157",
+          "7002157",
+          "7003157",
+          "8002157",
+          "8003157",
+          "9002157",
+          "9003157"
+        ],
+        "ZWE": [
+          "1001256",
+          "1003256",
+          "1004256",
+          "1005256",
+          "1006256",
+          "1007256",
+          "1008256",
+          "1009256",
+          "1010256",
+          "2002256",
+          "2003256",
+          "2004256",
+          "2005256",
+          "2006256",
+          "2007256",
+          "2008256",
+          "2010256",
+          "3002256",
+          "3003256",
+          "3005256",
+          "3007256",
+          "3008256",
+          "3009256",
+          "3010256",
+          "4002256",
+          "4003256",
+          "4004256",
+          "4005256",
+          "4006256",
+          "4007256",
+          "4008256",
+          "4009256",
+          "4010256",
+          "5003256",
+          "5004256",
+          "5005256",
+          "5006256",
+          "5007256",
+          "5008256",
+          "5010256",
+          "6003256",
+          "6004256",
+          "6005256",
+          "6006256",
+          "6007256",
+          "6008256",
+          "6009256",
+          "6010256",
+          "7003256",
+          "7004256",
+          "7005256",
+          "7006256",
+          "7007256",
+          "7008256",
+          "7009256",
+          "7010256",
+          "8004256",
+          "8005256",
+          "8006256",
+          "8009256",
+          "8010256",
+          "9004256",
+          "9005256",
+          "9009256"
+        ]
+      },
+      "baselineYear": 2010,
+      "mid": 0,
+      "note": "UNAIDS targets are measured from 2010: 75% fewer new infections by 2025, 90% by 2030"
     },
     {
       "id": "mort_reduction",
@@ -2929,7 +3462,7 @@
       "adminValues": "admin/mort_reduction_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "EPP district model · raked to GBD 2023 · adults 15–49",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -3032,6 +3565,157 @@
       "mid": 0
     },
     {
+      "id": "mort_reduction_2010",
+      "label": "HIV mortality reduction since 2010 (UN target baseline)",
+      "group": "derived",
+      "unit": "%",
+      "palette": "reductionDiv",
+      "decimals": 1,
+      "measures": [
+        "mean",
+        "lower",
+        "upper"
+      ],
+      "hasUncertainty": true,
+      "years": [
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "valueRange": [
+        -50,
+        100
+      ],
+      "adminValues": "admin/mort_reduction_2010_admin_values.json",
+      "type": "admin",
+      "adminLevel": "adm2",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
+      "countryCodes": {
+        "MWI": [
+          "10003157",
+          "1001157",
+          "1002157",
+          "1003157",
+          "11003157",
+          "12003157",
+          "13003157",
+          "2001157",
+          "2002157",
+          "2003157",
+          "3001157",
+          "3002157",
+          "3003157",
+          "4001157",
+          "4002157",
+          "4003157",
+          "5001157",
+          "5002157",
+          "5003157",
+          "6001157",
+          "6002157",
+          "6003157",
+          "7002157",
+          "7003157",
+          "8002157",
+          "8003157",
+          "9002157",
+          "9003157"
+        ],
+        "ZWE": [
+          "1001256",
+          "1003256",
+          "1004256",
+          "1005256",
+          "1006256",
+          "1007256",
+          "1008256",
+          "1009256",
+          "1010256",
+          "2002256",
+          "2003256",
+          "2004256",
+          "2005256",
+          "2006256",
+          "2007256",
+          "2008256",
+          "2010256",
+          "3002256",
+          "3003256",
+          "3005256",
+          "3007256",
+          "3008256",
+          "3009256",
+          "3010256",
+          "4002256",
+          "4003256",
+          "4004256",
+          "4005256",
+          "4006256",
+          "4007256",
+          "4008256",
+          "4009256",
+          "4010256",
+          "5003256",
+          "5004256",
+          "5005256",
+          "5006256",
+          "5007256",
+          "5008256",
+          "5010256",
+          "6003256",
+          "6004256",
+          "6005256",
+          "6006256",
+          "6007256",
+          "6008256",
+          "6009256",
+          "6010256",
+          "7003256",
+          "7004256",
+          "7005256",
+          "7006256",
+          "7007256",
+          "7008256",
+          "7009256",
+          "7010256",
+          "8004256",
+          "8005256",
+          "8006256",
+          "8009256",
+          "8010256",
+          "9004256",
+          "9005256",
+          "9009256"
+        ]
+      },
+      "baselineYear": 2010,
+      "mid": 0,
+      "note": "UNAIDS targets are measured from 2010: 75% fewer new infections by 2025, 90% by 2030"
+    },
+    {
       "id": "ipr",
       "label": "New infections per 100 PLHIV",
       "group": "derived",
@@ -3079,7 +3763,7 @@
       "adminValues": "admin/ipr_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "EPP district model · raked to GBD 2023 · adults 15–49",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -3177,8 +3861,7 @@
           "9005256",
           "9009256"
         ]
-      },
-      "baselineYear": {}
+      }
     },
     {
       "id": "mpr",
@@ -3223,12 +3906,12 @@
       ],
       "valueRange": [
         0,
-        9
+        8
       ],
       "adminValues": "admin/mpr_admin_values.json",
       "type": "admin",
       "adminLevel": "adm2",
-      "source": "EPP district model · raked to GBD 2023 · adults 15–49",
+      "source": "EPP district model · raked to GBD 2025 · adults 15–49",
       "countryCodes": {
         "MWI": [
           "10003157",
@@ -3326,17 +4009,20 @@
           "9005256",
           "9009256"
         ]
-      },
-      "baselineYear": {}
+      }
     }
   ],
   "probLayers": {
     "baselineYear": 2000,
+    "unTargetBaselineYear": 2010,
     "targetArt": 90.25,
-    "targetVls": 85.74,
+    "targetVls": 95,
+    "targetVlsAmong": "people on treatment",
     "iprGoal": 3,
     "reductionGoal": 75,
-    "generated": "2026-09-06"
+    "incControlPer1000": 1,
+    "cvByYear": "story/cv_by_year.json",
+    "generated": "2026-12-15"
   },
   "rasterBounds": [
     25.25,
@@ -3346,5 +4032,14 @@
   ],
   "pngProjection": "EPSG:3857",
   "pngSize": [1024, 1305],
-  "pngVersion": "202609061309"
+  "pngVersion": "202612152233",
+  "storySnapshot": {
+    "ids": ["art_cov", "vls"],
+    "range": [80, 100],
+    "years": {
+      "art_cov": 2025,
+      "vls": 2025
+    },
+    "suffix": "_snap"
+  }
 }
